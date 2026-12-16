@@ -147,7 +147,7 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
     <div class="sh"><button id="gup" aria-label="Լծակը վեր (դեպի D)">▲</button><button id="gdn" aria-label="Լծակը վար (դեպի P)">▼</button><small>Արգելակը սեղմած</small></div>
   </div>
   <div id="tog"></div>
-  <div class="keys">Ստեղնաշար՝ ← → ղեկ · ↑ գազ · Space արգելակ · Space + ↑/↓ փոխանցում</div>
+  <div class="keys">Ստեղնաշար՝ ← → ղեկ · ↑ գազ · Space արգելակ · Space + ↑/↓ փոխանցում · D/R-ում առանց արգելակի մեքենան դանդաղ գնում է</div>
   <div id="ped"><button class="ped" id="brake">Արգելակ</button><button class="ped" id="gas">Գազ</button></div>
 </section>
 </div>
@@ -234,7 +234,7 @@ function makeScen(key) {
     const lft = S.cars.find(c => Math.abs(c[0] - (fp[0] - 2.7)) < 0.2 && Math.abs(c[1] - fp[1]) < 4);
     const lc = lft ? [lft[0] + 0.9, ye + 0.3] : [fp[0] - 1.35, ye];
     S.steps = [
-      {t: 'Արգելակը սեղմած՝ ▲ ▲ (P → R → D)։ Հետո «Գազ»-ով դանդաղ առաջ՝ կայանված մեքենաներից մոտ 2 մ հեռու։', done: c => c.x > X - 2.5},
+      {t: 'Արգելակը սեղմած՝ ▲ ▲ (P → R → D)։ Հետո բաց թող արգելակը՝ մեքենան ինքը դանդաղ կգնա (Գազը պետք չէ)։ Արագությունը կառավարիր արգելակով։', done: c => c.x > X - 2.5},
       {stop: true, align: {part: 'rlw', pn: 'հետևի անիվ', tn: 'հաջորդ տեղի գիծ'}, t: 'Կանգնիր (Արգելակ), երբ ՀԱՋՈՐԴ տեղի գիծը հավասարվի քո ՀԵՏԵՎԻ անվին։', r: 'Կողմնորոշիչ․ նայիր ձախ ուսի վրայով', ref: {src: 'eye', to: () => [L2]}, done: c => c.v < 0.02 && Math.abs(c.x - X) < 0.5,
        warn: c => c.x > X + 0.6 ? 'Անցար կողմնորոշիչը։ Կանգնիր, արգելակը սեղմած ▼ (R) և մի քիչ ուղիղ հետ գնա։' : null},
       {t: 'Արգելակը սեղմած՝ ▼ (D → R)։ Նայիր հայելիներին և երկու ուսի վրայով։', done: c => c.gear === 'R'},
@@ -648,7 +648,10 @@ function step(dt) {
   if (car.gear === 'P') car.v = 0;
   else if (b) car.v = Math.max(0, car.v - 5 * dt);
   else if (g) car.v = Math.min(vmax, car.v + 1.3 * dt);
-  else car.v = Math.max(0, car.v - 0.9 * dt);
+  else {                                   // automatic gearbox creep: released brake = the car rolls slowly by itself
+    const CREEP = 1.0;                     // about 3.6 km/h
+    car.v = car.v < CREEP ? Math.min(CREEP, car.v + 0.7 * dt) : Math.max(CREEP, car.v - 0.9 * dt);
+  }
   const dir = car.gear === 'R' ? -1 : 1, ds = car.v * dt;
   if (ds > 0 && dir !== lastDir) { if (lastDir) moves++; lastDir = dir; }
   if (ds > 0) {
