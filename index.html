@@ -72,7 +72,7 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 #toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:8px 14px;font-size:15px;display:none;white-space:nowrap}
 #toast.on{display:block}
 #zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
-#dist{grid-area:dist;padding:6px 10px 8px;background:#0a2160;align-self:stretch}
+#dist{grid-area:dist;padding:6px 10px 8px;background:#0a2160;align-self:center;border-radius:10px}
 #dist h3{margin:0 0 4px;font-size:13px;color:var(--acc);font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #dist h3 button{background:#123a94;border:1px solid var(--line);border-radius:8px;min-width:36px;min-height:32px;font-size:16px}
 #dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:4px 10px}
@@ -118,12 +118,12 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 </div>
 
 <style>
-#ctrl{display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto auto;grid-template-areas:"hint hint hint hint dist dist" "ml wheel gears . ped mr" "tog tog tog tog keys keys";gap:8px 14px;align-items:center;padding:10px 12px;background:var(--navy);border-top:2px solid var(--line)}
+#ctrl{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto minmax(0,1fr) auto auto;grid-template-areas:"hint hint hint hint hint hint hint hint" "ml . wheel gears ped . dist mr" "tog tog tog tog tog keys keys keys";gap:8px 14px;align-items:center;padding:10px 12px;background:var(--navy);border-top:2px solid var(--line)}
 #wheelbox{grid-area:wheel;display:flex;flex-direction:column;align-items:center;gap:6px}
 #wheel{width:132px;height:132px;touch-action:none;cursor:grab}
 .wb{display:flex;gap:6px}
 .wb button{background:#123a94;border:1px solid var(--line);border-radius:10px;min-width:44px;min-height:40px;padding:0 10px;font-size:15px}
-#gears{grid-area:gears;display:flex;gap:8px;align-items:center;justify-content:center}
+#gears{grid-area:gears;margin-left:12px;display:flex;gap:8px;align-items:center;justify-content:center}
 #lever{display:flex;flex-direction:column;align-items:center;gap:4px;background:#0a2160;border:1px solid var(--line);border-radius:12px;padding:6px 10px}
 #lever span{width:40px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:20px;font-weight:800;color:#7f93c9}
 #lever span.on{background:var(--acc);color:#111}
@@ -136,16 +136,17 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 #tog .ib{flex:none;display:grid;place-items:center;width:48px;height:44px;padding:0;border-radius:10px;background:#123a94;border:1px solid var(--line);font-size:14px;white-space:nowrap}
 #tog .ib[aria-pressed=true]{background:var(--acc);color:#111;border-color:var(--acc)}
 #tog .ib svg{width:24px;height:24px}
-#ped{grid-area:ped;display:flex;gap:10px}
+#ped{grid-area:ped;display:flex;gap:10px;margin-left:16px}
 .ped{width:86px;height:118px;border-radius:14px;font-weight:800;font-size:16px;display:grid;place-items:center;touch-action:none;box-shadow:inset 0 -6px 0 rgba(0,0,0,.25)}
 #brake{background:var(--stop)}
 #gas{background:var(--go);color:#062}
 .ped.on{transform:translateY(3px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.25);filter:brightness(1.15)}
 .keys{grid-area:keys;font-size:13px;color:var(--soft);text-align:end;max-width:340px;justify-self:end}
 @media (min-width:701px) and (max-width:1000px){
-  #ctrl{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"hint hint dist" "ml dash mr" "wheel gears ped" "wb gears ped" "tog tog tog";gap:6px 10px;padding:8px 10px}
+  #ctrl{grid-template-columns:minmax(0,1fr) auto auto auto minmax(0,1fr);grid-template-areas:"hint hint hint hint hint" "ml dash dash dash mr" ". wheel gears ped dist" ". wb gears ped dist" "tog tog tog tog tog";gap:6px 10px;padding:8px 10px}
   #wheelbox{display:contents}
   #dash{grid-area:dash;align-self:center;justify-self:center;min-width:0}
+  #dist{justify-self:end}
   #wheel{grid-area:wheel;justify-self:center}
   .wb{grid-area:wb}
   #mir canvas{width:min(26vw,180px)}
@@ -206,17 +207,18 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
   #ctrl{gap:6px 6px}
 }
 /* whole bar ~30% smaller; text inside scaled back up so it stays readable */
-#ctrl{zoom:.72}
+#ctrl{zoom:.62}
 #hint .t{font-size:22px}
 #hint .r{font-size:18px}
 #hint .n{font-size:18px}
 #dist h3{font-size:17px}
 #dist .rw{font-size:16px}
-#dl{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+#dl{display:flex!important;flex-direction:column;gap:1px}
+#dist .rw{grid-template-columns:70px auto;justify-content:start;gap:0 10px}
 #dash span{font-size:14px}
 #dash b{font-size:19px}
 @media (min-width:701px) and (max-width:1000px){#hint .t{font-size:20px}}
-@media (max-width:700px){#hint .t{font-size:18px}#hint .r{font-size:16px}#dist .rw{font-size:16px}#dl{grid-template-columns:repeat(2,minmax(0,1fr))}#dash b{font-size:16px}#dash span{font-size:13px}}
+@media (max-width:700px){#hint .t{font-size:18px}#hint .r{font-size:16px}#dist .rw{font-size:16px}#dash b{font-size:16px}#dash span{font-size:13px}}
 </style>
 <section id="ctrl">
   <div id="hint" class="box"><span class="n" id="hn">1</span><div><span class="t" id="ht">Բեռնվում է…</span><span class="r" id="hr"></span></div></div>
