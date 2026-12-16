@@ -42,7 +42,7 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 #stage{position:relative;overflow:hidden;background:#6b8f1c}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .box{background:rgba(11,43,115,.94);border:2px solid var(--line);border-radius:10px}
-#hint{position:absolute;left:12px;top:12px;max-width:min(560px,calc(100% - 24px));padding:10px 14px 12px;display:flex;gap:10px;align-items:flex-start}
+#hint{grid-area:hint;min-height:62px;padding:8px 12px 10px;display:flex;gap:10px;align-items:flex-start;background:#0a2160}
 #hint .n{flex:none;background:#ff8c33;color:#111;font-weight:800;border-radius:999px;padding:2px 10px;font-size:14px;margin-top:2px}
 #hint .t{font-size:17px}
 #hint .r{display:block;color:var(--acc);font-size:14px;font-weight:600;margin-top:4px}
@@ -72,13 +72,15 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 #toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:8px 14px;font-size:15px;display:none;white-space:nowrap}
 #toast.on{display:block}
 #zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
-#dist{position:absolute;left:12px;bottom:12px;padding:8px 10px 10px;min-width:170px}
-#dist h3{margin:0 0 6px;font-size:13px;color:var(--acc);font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#dist{grid-area:dist;padding:6px 10px 8px;background:#0a2160;align-self:stretch}
+#dist h3{margin:0 0 4px;font-size:13px;color:var(--acc);font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #dist h3 button{background:#123a94;border:1px solid var(--line);border-radius:8px;min-width:36px;min-height:32px;font-size:16px}
-#dist .rw{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:14px;padding:2px 0}
+#dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:4px 10px}
+#dist .rw{display:grid;grid-template-columns:auto 1fr;gap:0 6px;align-items:baseline;font-size:13px}
+#dist .rw .bar{grid-column:1/3}
 #dist .bar{height:8px;border-radius:4px;background:#0a2160;overflow:hidden}
 #dist .bar i{display:block;height:100%;border-radius:4px}
-#dist b{font-weight:800;min-width:56px;text-align:right}
+#dist b{font-weight:800;text-align:right;white-space:nowrap}
 #cfg{position:absolute;inset:0;display:none;place-items:center;background:rgba(5,12,35,.45)}
 #cfg.on{display:grid}
 #cfg .card{padding:16px 18px;width:min(380px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto}
@@ -94,8 +96,6 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 </style>
 <div id="stage">
   <canvas id="cv"></canvas>
-  <div id="hint" class="box"><span class="n" id="hn">1</span><div><span class="t" id="ht">Բեռնվում է…</span><span class="r" id="hr"></span></div></div>
-  <div id="dist" class="box"><h3>Հեռավորություններ <button id="cfgb" aria-label="Կարգավորումներ">⚙</button></h3><div id="dl"></div></div>
   <div id="cfg"><div class="card box">
     <h2>Հեռավորությունների կարգավորումներ</h2>
     <fieldset><legend>Ցույց տալ</legend>
@@ -118,7 +118,7 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 </div>
 
 <style>
-#ctrl{display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto auto;grid-template-areas:"ml wheel gears . ped mr" "tog tog tog tog keys keys";gap:8px 14px;align-items:center;padding:10px 12px;background:var(--navy);border-top:2px solid var(--line)}
+#ctrl{display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto auto;grid-template-areas:"hint hint hint hint dist dist" "ml wheel gears . ped mr" "tog tog tog tog keys keys";gap:8px 14px;align-items:center;padding:10px 12px;background:var(--navy);border-top:2px solid var(--line)}
 #wheelbox{grid-area:wheel;display:flex;flex-direction:column;align-items:center;gap:6px}
 #wheel{width:132px;height:132px;touch-action:none;cursor:grab}
 .wb{display:flex;gap:6px}
@@ -143,10 +143,13 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 .ped.on{transform:translateY(3px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.25);filter:brightness(1.15)}
 .keys{grid-area:keys;font-size:13px;color:var(--soft);text-align:end;max-width:340px;justify-self:end}
 @media (min-width:701px) and (max-width:1000px){
-  #ctrl{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"mir mir mir" "wheel gears ped" "tog tog tog";gap:6px 10px;padding:8px 10px}
-  #mir{display:flex;grid-area:mir;justify-content:space-between}
-  #fl,#fr{grid-area:auto}
-  #mir canvas{width:min(30vw,210px)}
+  #ctrl{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"hint hint dist" "ml dash mr" "wheel gears ped" "wb gears ped" "tog tog tog";gap:6px 10px;padding:8px 10px}
+  #wheelbox{display:contents}
+  #dash{grid-area:dash;align-self:center;justify-self:center;min-width:0}
+  #wheel{grid-area:wheel;justify-self:center}
+  .wb{grid-area:wb}
+  #mir canvas{width:min(26vw,180px)}
+  #hint .t{font-size:14px}
   #wheel{width:100px;height:100px}
   .ped{width:72px;height:92px}
   .sh small{display:none}
@@ -158,7 +161,7 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
   .chips{order:3;width:100%;overflow-x:auto;padding-bottom:2px}
   header .sp{display:none}
   header h1{display:none}
-  #ctrl{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"mir mir mir" "dash dash dash" "wheel gears ped" "wb gears ped" "tog tog tog";gap:6px 8px;padding:8px}
+  #ctrl{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"hint hint hint" "dist dist dist" "mir mir mir" "dash dash dash" "wheel gears ped" "wb gears ped" "tog tog tog";gap:6px 8px;padding:8px}
   #wheelbox{display:contents}
   #dash{grid-area:dash}
   #wheel{grid-area:wheel;justify-self:center}
@@ -179,10 +182,18 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
   #tog{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start}
   .keys{display:none}
   #dash{min-width:0;padding:4px 6px;gap:1px 6px}#dash .g{width:32px;height:32px;font-size:22px}#dash b{font-size:12px}#dash span{font-size:10px}
-  #mir canvas{width:min(46vw - 24px,220px)}
+  #mir canvas{width:min(38vw,160px)}
   #mir figcaption{font-size:11px}
-  #hint{left:8px;top:8px;max-width:calc(100% - 16px);padding:8px 10px}
-  #hint .t{font-size:15px}
+  #hint{padding:6px 8px;min-height:0}
+  #hint .t{font-size:13px;line-height:1.3}
+  #hint .r{font-size:12px}
+  #dist{padding:4px 8px;display:flex;gap:8px;align-items:center}
+  #dist h3{margin:0;font-size:0}
+  #dist h3 button{font-size:15px;min-height:30px}
+  #dl{flex:1;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 6px}
+  #dist .rw{font-size:11px}
+  #mir figure{padding:3px}
+  #mir figcaption{font-size:10px;padding:0 3px 2px}
   #zoom button{width:40px;height:40px}
 }
 
@@ -196,6 +207,8 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 }
 </style>
 <section id="ctrl">
+  <div id="hint" class="box"><span class="n" id="hn">1</span><div><span class="t" id="ht">Բեռնվում է…</span><span class="r" id="hr"></span></div></div>
+  <div id="dist" class="box"><h3>Հեռավորություններ <button id="cfgb" aria-label="Կարգավորումներ">⚙</button></h3><div id="dl"></div></div>
   <div id="wheelbox">
     <div id="dash" aria-label="Վահանակ"><div class="g" id="hg">P</div><span>կմ/ժ</span><span>Ղեկ</span><span>Շարժ.</span><b id="hv">0.0</b><b id="hw">ուղիղ</b><b id="hm">0</b></div>
     <canvas id="wheel" width="264" height="264" aria-label="Ղեկ․ քաշիր՝ պտտելու համար"></canvas>
@@ -826,7 +839,7 @@ function renderDist() {
   const zs = Object.keys(ZN).filter(z => cfg[z]);
   $('dl').innerHTML = zs.length ? zs.map(z => {
     const v = sens[z] ? sens[z][0] : null, pct = v == null ? 0 : Math.max(4, 100 - Math.min(100, v / 3 * 100));
-    return `<div class="rw"><span>${ZN[z]}</span><span class="bar"><i style="width:${pct}%;background:${zcol(v)}"></i></span><b style="color:${zcol(v)}">${v == null ? '—' : v.toFixed(2) + ' մ'}</b></div>`;
+    return `<div class="rw"><span>${ZN[z]}</span><b style="color:${zcol(v)}">${v == null ? '—' : v.toFixed(2) + ' մ'}</b><span class="bar"><i style="width:${pct}%;background:${zcol(v)}"></i></span></div>`;
   }).join('') : '<div class="rw"><span>Ոչ մի կողմ ընտրված չէ</span></div>';
 }
 // sensor beeps (off by default; audio starts only after a click or key press)
