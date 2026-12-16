@@ -51,7 +51,9 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 #hint.good .n{background:var(--go)}
 #hud{position:absolute;right:12px;top:12px;padding:8px 12px;display:grid;grid-template-columns:auto auto;gap:2px 12px;font-size:14px}
 #hud b{font-weight:800;text-align:right}
-#mir{grid-area:mir;display:flex;gap:10px;justify-content:center;min-width:0}
+#mir{display:contents}
+#fl{grid-area:ml;justify-self:start}
+#fr{grid-area:mr;justify-self:end}
 #mir figure{margin:0;padding:6px;border-radius:16px;background:#151517;border:2px solid #3b3d44}
 #mir figcaption{font-size:12px;color:var(--acc);font-weight:600;padding:0 4px 3px}
 #mir canvas{display:block;width:clamp(130px,17vw,250px);aspect-ratio:16/9;border-radius:12px;background:#9cc8ee}
@@ -84,7 +86,7 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 </div>
 
 <style>
-#ctrl{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"wheel gears mir ped" "tog tog tog keys";gap:8px 14px;align-items:center;padding:10px 12px;background:var(--navy);border-top:2px solid var(--line)}
+#ctrl{display:grid;grid-template-columns:auto auto auto minmax(0,1fr) auto auto;grid-template-areas:"ml wheel gears . ped mr" "tog tog tog tog keys keys";gap:8px 14px;align-items:center;padding:10px 12px;background:var(--navy);border-top:2px solid var(--line)}
 #wheelbox{grid-area:wheel;display:flex;flex-direction:column;align-items:center;gap:6px}
 #wheel{width:132px;height:132px;touch-action:none;cursor:grab}
 .wb{display:flex;gap:6px}
@@ -107,7 +109,9 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 .keys{grid-area:keys;font-size:13px;color:var(--soft);text-align:end;max-width:340px;justify-self:end}
 @media (min-width:701px) and (max-width:1000px){
   #ctrl{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"mir mir mir" "wheel gears ped" "tog tog tog";gap:6px 10px;padding:8px 10px}
-  #mir canvas{width:min(30vw,200px)}
+  #mir{display:flex;grid-area:mir;justify-content:space-between}
+  #fl,#fr{grid-area:auto}
+  #mir canvas{width:min(30vw,210px)}
   #wheel{width:100px;height:100px}
   .ped{width:72px;height:92px}
   .sh small{display:none}
@@ -120,6 +124,8 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
   header .sp{display:none}
   header h1{display:none}
   #ctrl{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"mir mir mir" "wheel gears ped" "tog tog tog";gap:8px;padding:8px}
+  #mir{display:flex;grid-area:mir;justify-content:space-between}
+  #fl,#fr{grid-area:auto}
   #wheel{width:104px;height:104px}
   .wb button{min-width:40px;padding:0 6px;font-size:14px}
   .ped{width:62px;height:96px;font-size:14px}
@@ -149,8 +155,8 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
   <div id="tog"></div>
   <div class="keys">Ստեղնաշար՝ ← → ղեկ · ↑ գազ · Space արգելակ · Space + ↑/↓ փոխանցում · D/R-ում առանց արգելակի մեքենան դանդաղ գնում է</div>
   <div id="mir">
-    <figure><figcaption>ՁԱԽ ՀԱՅԵԼԻ</figcaption><canvas id="ml" width="320" height="180"></canvas></figure>
-    <figure><figcaption>ԱՋ ՀԱՅԵԼԻ</figcaption><canvas id="mr" width="320" height="180"></canvas></figure>
+    <figure id="fl"><figcaption>ՁԱԽ ՀԱՅԵԼԻ</figcaption><canvas id="ml" width="320" height="180"></canvas></figure>
+    <figure id="fr"><figcaption>ԱՋ ՀԱՅԵԼԻ</figcaption><canvas id="mr" width="320" height="180"></canvas></figure>
   </div>
   <div id="ped"><button class="ped" id="brake">Արգելակ</button><button class="ped" id="gas">Գազ</button></div>
 </section>
@@ -490,7 +496,7 @@ function load(k) {
 // ---------------------------------------------------------------- UI: chips, toggles
 $('scen').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) load(b.dataset.k); });
 const TOG = [['selfc', 'Ղեկը բաց թողնելիս վերադառնում է'], ['tracks', 'Անիվների հետքեր'], ['hints', 'Հուշումներ'], ['mirrors', 'Հայելիներ'], ['ideal', 'Իդեալական ուղի']];
-function renderTog() { $('tog').innerHTML = TOG.map(([k, n]) => `<button class="chip" data-o="${k}" aria-pressed="${opt[k]}">${n}</button>`).join(''); $('mir').style.display = opt.mirrors ? 'flex' : 'none'; $('hint').style.display = opt.hints || demo ? 'flex' : 'none'; }
+function renderTog() { $('tog').innerHTML = TOG.map(([k, n]) => `<button class="chip" data-o="${k}" aria-pressed="${opt[k]}">${n}</button>`).join(''); ['fl', 'fr'].forEach(i => $(i).style.display = opt.mirrors ? '' : 'none'); $('hint').style.display = opt.hints || demo ? 'flex' : 'none'; }
 $('tog').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (!b) return; opt[b.dataset.o] = !opt[b.dataset.o]; renderTog(); });
 $('reset').onclick = () => load(scenKey);
 $('demo').onclick = () => { load(scenKey); demo = {i: 0}; renderTog(); $('hn').textContent = '▶'; $('ht').textContent = 'Օրինակ․ այսպես է կայանում փորձառու վարորդը։ Հետևիր ղեկին և հետքերին։'; $('hr').textContent = ''; };
