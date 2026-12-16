@@ -360,9 +360,385 @@ function streetCars(front, rear, extra = true) {
   return out;
 }
 
+// ================================================================ more parking types
+// Every new type builds its scene here and generates its correct (demo) path with genPath(),
+// using the same car model as the player: rear-axle bicycle model, L = 2.7 m, full lock DMAX.
+// TUNE holds the trigger values that were tuned so the path never touches anything.
+const TUNE = {
+  fwd: {y0: -3.1, a: -2.25, b: 0.1},
+  perpout: {a: -0.6, b: 1.1},
+  leave: {a: 0.3, b: 0.7, c: 0.15, e: 0.1},
+  angleout: {a: -1.5, b: 0.8},
+  pillar: {X: 4.75, y0: -1.8, b: 0.12},
+  garage: {y0: -3.6, a: 4.5, b: 0.12},
+  turn3: {W: 4, y0: -2.2, a: 0.6, a2: 0.6, b: 0.1},
+  revcorner: {a: 0, k: 0.6, b: 0.12},
+};
+const STEER_RATE = 0.6;          // rad of road-wheel angle per metre driven (≈ 1.5 wheel turns in 1 m)
+
+function genPath(start, segs) {
+  const c = {x: start[0], y: start[1], th: start[2], d: 0}, out = [[c.x, c.y, c.th, 0, 0]];
+  let gear = 0;
+  const push = () => out.push([+c.x.toFixed(4), +c.y.toFixed(4), +c.th.toFixed(5), +c.d.toFixed(4), gear]);
+  for (const s of segs) {
+    if (s.g !== gear) { gear = s.g; push(); }
+    if (s.dry) {                                   // turn the wheel while standing
+      while (Math.abs(c.d - s.d) > 1e-4) { c.d += Math.sign(s.d - c.d) * Math.min(0.05, Math.abs(s.d - c.d)); push(); }
+    }
+    let run = 0, acc = 0;
+    while (run < (s.max || 40)) {
+      if (s.until && s.until(c)) break;
+      const ds = 0.02;
+      c.d += Math.sign(s.d - c.d) * Math.min(STEER_RATE * ds, Math.abs(s.d - c.d));
+      c.th += s.g * ds * Math.tan(c.d) / L;
+      c.x += s.g * ds * Math.cos(c.th); c.y += s.g * ds * Math.sin(c.th);
+      run += ds; acc += ds;
+      if (acc >= 0.099) { acc = 0; push(); }
+    }
+    push();
+  }
+  gear = 0; push();
+  return out;
+}
+const lastPose = p => p[p.length - 1];
+
+// solid blocks (pillars, walls, garage doors): [poly, height, colour]
+function block(S, poly, h, col) { S.blocks.push([poly, h, col]); }
+
+function perpBase(S, under) {
+  const g = G.perp, fp = g.fp, yb = g.yb, ye = g.ye, yo = ye - 6.8;
+  if (under) {
+    S.ground.push(['walk', rect(fp[0] - 60, yo - 30, fp[0] + 60, yb + 30)], ['asph', rect(fp[0] - 60, yo - 5.5, fp[0] + 60, yb)]);
+    block(S, rect(fp[0] - 60, yb, fp[0] + 60, yb + 0.4), 2.6, '#9a9ca3');
+    block(S, rect(fp[0] - 60, yo - 5.9, fp[0] + 60, yo - 5.5), 2.6, '#9a9ca3');
+  } else {
+    S.ground.push(['grass', rect(fp[0] - 60, yo - 30, fp[0] + 60, yb + 30)], ['asph', rect(fp[0] - 60, yo - 5.5, fp[0] + 60, yb)]);
+    S.curbs.push(rect(fp[0] - 60, yb, fp[0] + 60, yb + 0.3), rect(fp[0] - 60, yo - 5.8, fp[0] + 60, yo - 5.5));
+    S.bushes.push([fp[0] - 60, fp[0] + 60, yb + 0.8, yb + 9, 1], [fp[0] - 60, fp[0] + 60, yo - 15, yo - 6.4, 2]);
+  }
+  for (let k = -20; k <= 20; k++) { const x = fp[0] + (k + 0.5) * 2.7; S.lines.push([[x, yb], [x, ye], '#f7f7f2', 0.12]); S.lines.push([[x + 1, yo], [x + 1, yo - 5.2], '#f7f7f2', 0.12]); }
+  S.lines.push([[fp[0] - 60, (ye + yo) / 2], [fp[0] + 60, (ye + yo) / 2], '#f2cc38', 0.1, [1.2, 1.0]]);
+  S.cars = g.nbs.map(n => [n[0], n[1], n[2], n[3]]).concat(oppRow(fp, yo));
+  return {fp, yb, ye, yo};
+}
+function angleBase(S) {
+  const g = G.angle, fp = g.fp, yb = g.yb, ye = g.ye, sp = g.sp, u = [Math.cos(S60), Math.sin(S60)];
+  const endx = (k, Y) => [fp[0] + k * sp + (Y - fp[1]) / u[1] * u[0], Y];
+  S.ground.push(['grass', rect(fp[0] - 60, ye - 40, fp[0] + 60, yb + 40)], ['asph', rect(fp[0] - 60, ye - 7.5, fp[0] + 60, yb)]);
+  S.curbs.push(rect(fp[0] - 60, yb, fp[0] + 60, yb + 0.3), rect(fp[0] - 60, ye - 7.8, fp[0] + 60, ye - 7.5));
+  S.bushes.push([fp[0] - 60, fp[0] + 60, yb + 0.8, yb + 9, 5], [fp[0] - 60, fp[0] + 60, ye - 17, ye - 8.4, 6]);
+  for (let k = -18; k <= 18; k++) S.lines.push([endx(k + 0.5, ye), endx(k + 0.5, yb), '#f7f7f2', 0.12]);
+  for (let k = -8; k <= 8; k++) S.arrows.push([fp[0] + k * 6 - 1, ye - 3.6]);
+  S.cars = g.nbs.map(n => [n[0], n[1], n[2], n[3]]);
+  return {fp, yb, ye, sp, endx};
+}
+// the car is fully out on the aisle, roughly straight, and has driven away from the spot
+function leftSpot(lineY, side, xMin) {
+  return (c, cs) => {
+    const out = cs.every(p => side < 0 ? p[1] < lineY - 0.2 : p[1] > lineY + 0.2);
+    if (!out || Math.abs(angDiff(c.th, 0)) > 0.25 || c.x < xMin) return null;
+    return {stars: moves <= 1 ? 3 : moves <= 3 ? 2 : 1, txt: `Դուրս եկար ${moves + 1} շարժումով։`};
+  };
+}
+function inSpot(target, th, tol, extra) {
+  return (c, cs) => {
+    if (!cs.every(p => inside(target, p))) return null;
+    const err = Math.abs(angDiff(c.th, th));
+    if (err > tol) return null;
+    let st = 3; const notes = [];
+    const deg = Math.round(err * 180 / Math.PI);
+    if (deg > 3) { st--; notes.push(`թեքությունը ${deg}°`); }
+    if (extra) { const r = extra(c, cs); if (r) { st -= r[0]; if (r[1]) notes.push(r[1]); } }
+    if (moves > 2) { st--; notes.push(`${moves} շարժում`); }
+    return {stars: Math.max(1, st), txt: notes.join(' · ')};
+  };
+}
+
+// fixes for the first five types, found in the review
+function fixOrig(key, S) {
+  if (key === 'angle') {
+    // the recorded path ended with the front-left corner on the kerb: stop it 30 cm before
+    const yb = G.angle.yb, p = S.path;
+    const k = p.findIndex(q => q[4] === 1 && Math.max(...corners(q[0], q[1], q[2]).map(c => c[1])) >= yb - 0.3);
+    if (k > 0) { S.path = p.slice(0, k); const e = S.path[k - 1]; S.path.push([e[0], e[1], e[2], 0, 0]); }
+    // a car at 60° is longer than the painted lines: let the score accept the back sticking out up to 1 m
+    { const g = G.angle, u = [Math.cos(S60), Math.sin(S60)], ex = (k, Y) => [g.fp[0] + k * g.sp + (Y - g.fp[1]) / u[1] * u[0], Y];
+      S.target = [ex(-0.5, g.ye - 1.0), ex(0.5, g.ye - 1.0), ex(0.5, yb), ex(-0.5, yb)]; }
+    const st = S.steps[3]; st.align = {...st.align, part: 'flc', pn: 'առջևի ձախ անկյուն'};
+    st.t = 'Հավասարվեցիր գծերին․ ղեկն ուղիղ, դանդաղ առաջ, մինչև առջևի ձախ անկյունը մայթեզրից ~30 սմ։ Կանգնիր և P։';
+  }
+  if (key === 'leave') {
+    // the recorded path touched the kerb with the rear corner: build a clean one (back, forward-left, back-right, forward)
+    const T = TUNE.leave, YL = C.YL, yc = C.CURB, front = G.leave.front, rear = G.leave.rear, frb = front[0] - 0.9, rfb = rear[0] + 3.6;
+    const cs = c => corners(c.x, c.y, c.th), fcar = corners(front[0], front[1], 0);
+    const gapF = c => polyDist(cs(c), fcar)[0];
+    S.path = genPath(S.start, [
+      {g: -1, d: 0, until: c => P(c, 'rb')[0] <= rfb + 0.28},
+      {g: 1, d: DMAX, dry: true, until: c => gapF(c) <= T.a || P(c, 'frc')[1] > -YL + 0.9 + 0.5},
+      {g: -1, d: -DMAX, dry: true, until: c => Math.min(...cs(c).map(p => p[1])) <= yc + T.c || P(c, 'rb')[0] <= rfb + 0.3},
+      {g: 1, d: DMAX, dry: true, until: c => P(c, 'frc')[1] > -YL + 0.9 + 0.5 && c.th >= T.b},
+      {g: 1, d: -DMAX, until: c => c.th <= T.e},
+      {g: 1, d: 0, until: c => c.x >= front[0] + 5},
+    ]);
+  }
+}
+function extraScen(key, S) {
+  S.blocks = S.blocks || [];
+  if (key === 'fwd') {                             // perpendicular, nose in
+    const T = TUNE.fwd, {fp, yb, ye} = perpBase(S), x0 = fp[0];
+    const turnX = x0 + T.a;
+    S.start = [x0 - 13, T.y0, 0];
+    S.path = genPath(S.start, [
+      {g: 1, d: 0, until: c => P(c, 'lmir')[0] >= turnX},
+      {g: 1, d: DMAX, until: c => c.th >= Math.PI / 2 - T.b},
+      {g: 1, d: 0, until: c => P(c, 'fb')[1] >= yb - 0.3},
+    ]);
+    S.target = rect(x0 - 1.35, ye, x0 + 1.35, yb); S.targetTh = Math.PI / 2; S.thTol = 0.12;
+    S.anchor = [x0, (ye + yb) / 2 - 3];
+    S.evalFn = inSpot(S.target, Math.PI / 2, 0.12);
+    const lc = [x0 - 1.35 - 0.5, ye + 0.4];
+    S.steps = [
+      {t: 'Արգելակը սեղմած՝ ▲ ▲ (D)։ Գնա որքան հնարավոր է լայն՝ անցուղու հակառակ կողմով (հանդիպակաց մեքենաներից ~40 սմ)։', done: c => c.x > turnX - 4},
+      {align: {part: 'lmir', pn: 'ձախ հայելի', tn: 'թեքվելու կետ', gate: [[turnX, ye], [turnX, ye - 3.5]]}, t: 'Երբ ձախ հայելին հասնի կանաչ գծին (քո տեղից ~2 մ առաջ), ղեկը մինչև վերջ ՁԱԽ։', r: 'Նայիր ձախ մեքենայի անկյանը', ref: {src: 'eye', to: () => [lc]}, done: c => c.d > 0.05},
+      {t: 'Պահիր ղեկը և դանդաղ մտիր։ Ձախ հայելի՝ ձախ մեքենայի անկյուն, աջ առջև՝ աջ մեքենա։', r: 'Եթե շատ մոտ է՝ կանգնիր, մի քիչ հետ, նորից', ref: {src: 'lmir', to: () => [lc]}, done: c => c.th > Math.PI / 2 - 0.2},
+      {t: 'Մեքենան ուղղվում է գծերին զուգահեռ․ ուղղիր ղեկը (կոճակ «Ուղիղ»)։', done: c => Math.abs(c.d) < 0.05},
+      {align: {part: 'fb', pn: 'առջևի բամպեր', tn: 'մայթեզրից 30 սմ', gate: [[x0 - 1.35, yb - 0.3], [x0 + 1.35, yb - 0.3]]}, t: 'Ուղիղ առաջ, մինչև առջևը մայթեզրից ~30 սմ։ Կանգնիր և P։', done: () => false},
+    ];
+    return true;
+  }
+  if (key === 'perpout') {
+    S.doneTitle = 'Դուրս եկար';                          // leave a perpendicular spot in reverse
+    const T = TUNE.perpout, {fp, yb, ye, yo} = perpBase(S), x0 = fp[0];
+    S.start = [x0, yb - 0.3 - 3.6, Math.PI / 2];
+    const turnY = ye + T.a;
+    S.path = genPath(S.start, [
+      {g: -1, d: 0, until: c => P(c, 'lmir')[1] <= turnY},
+      {g: -1, d: DMAX, until: c => c.th <= T.b},
+      {g: 1, d: -DMAX, dry: true, until: c => c.th <= 0.02},
+      {g: 1, d: 0, until: c => c.x >= x0 + 7},
+    ]);
+    S.target = null; S.anchor = [x0 + 2, ye - 2];
+    S.evalFn = leftSpot(ye, -1, x0 + 3);
+    const rc = [x0 + 2.7 - 0.9, ye + 0.45];
+    S.steps = [
+      {t: 'Դուրս գալ հետընթացով։ Արգելակը սեղմած՝ ▼ ▲ (P → R)։ Նայիր երկու հայելիներին և ուսի վրայով։', done: c => c.gear === 'R'},
+      {align: {part: 'lmir', pn: 'ձախ հայելի', tn: 'թեքվելու կետ', gate: [[x0 - 1.35, turnY], [x0 + 1.35, turnY]]}, t: 'Ուղիղ հետ, մինչև հայելիները հասնեն կանաչ գծին (կողքի մեքենաների առջևի մասին)։', r: 'Ձախ ու աջ հայելի․ կողքի մեքենաներ', done: c => c.d > 0.05},
+      {t: 'Ղեկը մինչև վերջ ՁԱԽ, դանդաղ հետ, մինչև մեքենան թեքվի մոտ 60°։ Աջ առջևի անկյունը թող չդիպչի աջ մեքենային։', r: 'Աջ հայելի և աջ ուս', ref: {src: 'frc', to: () => [rc]}, done: c => c.th < T.b + 0.15},
+      {t: 'Կանգնիր։ Արգելակը սեղմած՝ ▲ (R → D)։ Ղեկը մինչև վերջ ԱՋ։', done: c => c.gear === 'D' && c.d < -0.35},
+      {t: 'Դանդաղ առաջ։ Երբ մեքենան ուղղվի անցուղուն, ղեկն ուղիղ և շարունակիր։', done: () => false},
+    ];
+    return true;
+  }
+  if (key === 'angleout') {
+    S.doneTitle = 'Դուրս եկար';                         // leave an angled spot in reverse
+    const T = TUNE.angleout, {fp, yb, ye, endx} = angleBase(S);
+    { const e = lastPose(makeScen('angle').path); S.start = [e[0], e[1], e[2]]; }
+    S.path = genPath(S.start, [
+      {g: -1, d: 0, until: c => P(c, 'lmir')[1] <= ye + T.a},
+      {g: -1, d: DMAX, until: c => c.th <= T.b},
+      {g: 1, d: -DMAX, dry: true, until: c => c.th <= 0.02},
+      {g: 1, d: 0, until: c => c.x >= 10},
+    ]);
+    S.target = null; S.anchor = [fp[0] - 1, ye - 2];
+    S.evalFn = leftSpot(ye, -1, 3);
+    const gy = ye + T.a;
+    S.steps = [
+      {t: 'Դուրս գալ թեք տեղից։ Արգելակը սեղմած՝ ▼ ▲ (P → R)։ Նայիր ձախ ուսի վրայով՝ անցուղում մեքենա չլինի։', done: c => c.gear === 'R'},
+      {align: {part: 'lmir', pn: 'ձախ հայելի', tn: 'գծերից ~1.5 մ դուրս', gate: [endx(-1.2, gy), endx(1.2, gy)]}, t: 'Ուղիղ հետ, մինչև ձախ հայելին անցնի գծերի ծայրից մոտ 1.5 մ (կանաչ գիծ)։', done: c => c.d > 0.05},
+      {t: 'Ղեկը մինչև վերջ ՁԱԽ, դանդաղ հետ, մինչև մեքենան թեքվի մոտ 45°։', r: 'Աջ առջևի անկյունը՝ աջ մեքենայից հեռու', done: c => c.th < T.b + 0.12},
+      {t: 'Կանգնիր։ Արգելակը սեղմած՝ ▲ (R → D)։ Ղեկը մինչև վերջ ԱՋ։', done: c => c.gear === 'D' && c.d < -0.35},
+      {t: 'Դանդաղ առաջ սլաքների ուղղությամբ։ Ուղղվելուց հետո ղեկն ուղիղ։', done: () => false},
+    ];
+    return true;
+  }
+  if (key === 'pillar') {                           // reverse into a spot next to a concrete pillar
+    const T = TUNE.pillar, {fp, yb, ye} = perpBase(S, true), x0 = fp[0];
+    for (let k = -3; k <= 3; k++) { const px = x0 - 1.35 + k * 8.1; block(S, rect(px - 0.35, ye + 0.15, px + 0.35, ye + 0.85), 2.6, '#a7a9b0'); }
+    S.lines.push([[x0 - 60, ye - 0.02], [x0 + 60, ye - 0.02], '#f2cc38', 0.06, [0.5, 0.5]]);
+    const X = x0 + T.X;
+    S.start = [x0 - 9.5, T.y0, 0];
+    S.path = genPath(S.start, [
+      {g: 1, d: 0, until: c => c.x >= X},
+      {g: -1, d: DMAX, until: c => c.th <= -Math.PI / 2 + T.b},
+      {g: -1, d: 0, until: c => P(c, 'rb')[1] >= yb - 0.3},
+    ]);
+    S.target = rect(x0 - 1.35 + 0.35, ye, x0 + 1.35, yb); S.targetTh = -Math.PI / 2; S.thTol = 0.12;
+    S.anchor = [x0, (ye + yb) / 2 - 3];
+    S.evalFn = inSpot(S.target, -Math.PI / 2, 0.12);
+    const pc = [x0 - 1.35 + 0.35, ye + 0.15];
+    S.steps = [
+      {t: 'Ստորգետնյա կայանատեղի։ Ձախ կողմում սյուն է։ Արգելակը սեղմած՝ ▲ ▲ (D), դանդաղ առաջ անցուղու մեջտեղով։', done: c => c.x > X - 2.5},
+      {stop: true, align: {part: 'rlw', pn: 'հետևի անիվ', tn: 'հաջորդ տեղի գծից անց', gate: [[X, ye], [X, ye - 3.5]]}, t: 'Սյան պատճառով մի քիչ ավելի առաջ գնա․ կանգնիր, երբ հետևի անիվը հասնի կանաչ գծին։', r: 'Հաջորդ տեղի գծից մոտ 0.7 մ անց', done: c => c.v < 0.02 && Math.abs(c.x - X) < 0.5,
+       warn: c => c.x > X + 0.8 ? 'Անցար։ Կանգնիր, ▼ (R) և մի քիչ ուղիղ հետ։' : null},
+      {t: 'Արգելակը սեղմած՝ ▼ (D → R)։ Նայիր ձախ հայելուն՝ սյունը։', done: c => c.gear === 'R'},
+      {t: 'Ղեկը մինչև վերջ ՁԱԽ, շատ դանդաղ հետ։ Ձախ հայելում սյունից հեռավորությունը ≥ 30 սմ։', r: 'Ձախ հայելի․ սյան անկյունը', ref: {src: 'lmir', to: () => [pc]}, done: c => c.th < -Math.PI / 2 + T.b + 0.08},
+      {t: 'Մեքենան զուգահեռ է գծերին․ ուղղիր ղեկը։', done: c => Math.abs(c.d) < 0.05},
+      {align: {part: 'rb', pn: 'հետևի բամպեր', tn: 'պատից 30 սմ', gate: [[x0 - 1, yb - 0.3], [x0 + 1.35, yb - 0.3]]}, t: 'Ուղիղ հետ, մինչև պատից ~30 սմ։ Կանգնիր և P։', done: () => false},
+    ];
+    return true;
+  }
+  if (key === 'garage') {                           // reverse into a narrow garage
+    const T = TUNE.garage, gx = 0, ye = 2, inW = 2.4, dep = 6, wt = 0.2, pitch = inW + wt;
+    S.ground.push(['grass', rect(-60, -40, 60, 40)], ['asph', rect(-60, -6, 60, ye + dep + 0.5)]);
+    S.curbs.push(rect(-60, -6.3, 60, -6));
+    S.bushes.push([-60, 60, -15, -7, 7], [-60, 60, ye + dep + 1.2, ye + dep + 9, 8]);
+    for (let k = -4; k <= 4; k++) {
+      const cx = gx + k * pitch, wl = cx - inW / 2 - wt;
+      block(S, rect(wl, ye, wl + wt, ye + dep + wt), 2.4, '#c9b79c');
+      if (k !== 0) block(S, rect(cx - inW / 2, ye, cx + inW / 2, ye + 0.08), 2.2, k % 2 ? '#7f8b99' : '#8e9aa6');   // closed doors
+    }
+    block(S, rect(gx + 4.5 * pitch - inW / 2 - wt, ye, gx + 4.5 * pitch - inW / 2, ye + dep + wt), 2.4, '#c9b79c');
+    block(S, rect(gx - 4.5 * pitch, ye + dep, gx + 4.5 * pitch, ye + dep + wt), 2.4, '#c9b79c');
+    S.lines.push([[-60, -2], [60, -2], '#f2cc38', 0.1, [1.2, 1.0]]);
+    const A = gx + T.a;
+    S.start = [gx - 12, T.y0, 0];
+    S.path = genPath(S.start, [
+      {g: 1, d: 0, until: c => c.x >= A},
+      {g: -1, d: DMAX, until: c => c.th <= -Math.PI / 2 + T.b},
+      {g: -1, d: 0, until: c => P(c, 'rb')[1] >= ye + dep - 0.3},
+    ]);
+    S.target = rect(gx - inW / 2, ye + 0.05, gx + inW / 2, ye + dep); S.targetTh = -Math.PI / 2; S.thTol = 0.08;
+    S.anchor = [gx, ye + 1];
+    S.evalFn = inSpot(S.target, -Math.PI / 2, 0.08, (c, cs) => {
+      const l = Math.min(...cs.map(p => p[0])) - (gx - inW / 2), r = gx + inW / 2 - Math.max(...cs.map(p => p[0]));
+      return Math.abs(l - r) > 0.2 ? [1, `կողքերից՝ ${Math.round(l * 100)} / ${Math.round(r * 100)} սմ`] : [0, `կողքերից՝ ${Math.round(l * 100)} / ${Math.round(r * 100)} սմ`];
+    });
+    const wR = [gx + inW / 2 + wt, ye];
+    S.steps = [
+      {t: 'Նեղ ավտոտնակ (կողքերից ~30 սմ)։ Արգելակը սեղմած՝ ▲ ▲ (D), դանդաղ առաջ ավտոտնակների երկայնքով։', done: c => c.x > A - 2.5},
+      {stop: true, align: {part: 'rlw', pn: 'հետևի անիվ', tn: 'կանգառի կետ', gate: [[A, ye], [A, ye - 4]]}, t: 'Կանգնիր, երբ հետևի անիվը հասնի կանաչ գծին՝ ավտոտնակի աջ պատից մոտ 3 մ անց։', r: 'Աջ պատի անկյունը՝ ձախ ուսի վրայով', ref: {src: 'eye', to: () => [wR]}, done: c => c.v < 0.02 && Math.abs(c.x - A) < 0.4,
+       warn: c => c.x > A + 0.7 ? 'Անցար։ Կանգնիր, ▼ (R) և մի քիչ ուղիղ հետ։' : null},
+      {t: 'Արգելակը սեղմած՝ ▼ (D → R)։', done: c => c.gear === 'R'},
+      {t: 'Ղեկը մինչև վերջ ՁԱԽ, շատ դանդաղ հետ։ Երկու հայելում պատերը պետք է երևան հավասար։', r: 'Ձախ և աջ հայելի․ պատերի անկյունները', ref: {src: 'lmir', to: () => [[gx - inW / 2 - wt, ye], wR]}, done: c => c.th < -Math.PI / 2 + T.b + 0.1},
+      {t: 'Մեքենան ուղիղ է դռանը․ ղեկն ուղիղ։', done: c => Math.abs(c.d) < 0.05},
+      {align: {part: 'rb', pn: 'հետևի բամպեր', tn: 'պատից 30 սմ', gate: [[gx - inW / 2, ye + dep - 0.3], [gx + inW / 2, ye + dep - 0.3]]}, t: 'Ուղիղ հետ, ղեկը փոքր շարժումներով ուղղելով։ Պատից ~30 սմ՝ կանգնիր և P։', done: () => false},
+    ];
+    return true;
+  }
+  if (key === 'parleft') {                          // parallel parking on the LEFT side (one-way street)
+    const B = makeScen('par');
+    const my = p => [p[0], -p[1]], mpoly = poly => { const q = poly.map(my); return q.reverse(); };
+    const mrect = r => rect(Math.min(r[0][0], r[2][0]), Math.min(-r[0][1], -r[2][1]), Math.max(r[0][0], r[2][0]), Math.max(-r[0][1], -r[2][1]));
+    const sw = {frc: 'flc', flc: 'frc', rrc: 'rlc', rlc: 'rrc', lmir: 'rmir', rmir: 'lmir', rlw: 'rrw', rrw: 'rlw', flw: 'frw', frw: 'flw'};
+    const mc = c => ({...c, y: -c.y, th: -c.th, d: -c.d});
+    S.ground = B.ground.map(([k, p]) => [k, mpoly(p)]); S.curbs = B.curbs.map(mrect);
+    S.bushes = B.bushes.map(b => [b[0], b[1], -b[3], -b[2], b[4] + 20]);
+    S.lines = B.lines.map(([a, b, col, w, dash]) => [my(a), my(b), col, w, dash]);
+    S.cars = B.cars.map(c => [c[0], -c[1], -c[2], c[3]]);
+    S.start = [B.start[0], -B.start[1], -B.start[2]];
+    S.path = B.path.map(p => [p[0], -p[1], -p[2], -p[3], p[4]]);
+    S.target = mpoly(B.target); S.targetTh = 0; S.thTol = B.thTol; S.anchor = my(B.anchor);
+    const curb = -B.curbY;
+    S.evalFn = inSpot(S.target, 0, B.thTol, (c, cs) => {
+      const gap = curb - Math.max(...cs.map(p => p[1]));
+      return [gap > 0.4 ? 1 : 0, `մայթեզրից ${Math.round(gap * 100)} սմ`];
+    });
+    const TX = ['Միակողմանի փողոց․ կայանում ՁԱԽ կողմում։ Արգելակը սեղմած՝ ▲ ▲ (D), դանդաղ առաջ։ Կանգնիր ձախ առջևի մեքենայի կողքին՝ մոտ 1 մ հեռու։',
+      'Կանգնիր, երբ քո հետևի բամպերը հավասարվի ՆՐԱՆՑ հետևի բամպերին։',
+      'Արգելակը սեղմած՝ ▼ (D → R)։ Ցուցիչը՝ ձախ, նայիր ՁԱԽ ուսի վրայով։',
+      'Ղեկը մինչև վերջ ՁԱԽ և պահիր, դանդաղ հետ։ Հետևը մտնում է ներս։',
+      'Կանգնիր (~35–45°) և ուղղիր ղեկը։',
+      'Ուղիղ հետ, մինչև քո առջևի ՁԱԽ անկյունն անցնի ՆՐԱՆՑ հետևի բամպերը։',
+      'Հիմա ղեկը մինչև վերջ ԱՋ և պահիր, դանդաղ հետ։ Մեքենան ուղղվում է։',
+      'Ղեկն ուղիղ, մի քիչ առաջ՝ մեջտեղ։ Ձախ մայթեզրից 20–30 սմ։ Կանգնիր և P։'];
+    const RX = [null, 'Կողմնորոշիչ․ ձախ պատուհանից', null, null, 'Աջ հայելում երևում է հետևի մեքենայի ամբողջ առջևը', 'Նայիր ձախ-առաջ', null, 'Ձախ հայելի․ մայթեզրը զուգահեռ է'];
+    S.steps = B.steps.map((s, i) => {
+      const n = {...s, t: TX[i] || s.t, r: RX[i] || undefined, done: c => s.done(mc(c))};
+      delete n.ideal; delete n.k;
+      if (s.warn) n.warn = c => s.warn(mc(c));
+      if (s.ref) n.ref = {src: sw[s.ref.src] || s.ref.src, to: () => s.ref.to().map(my)};
+      if (s.align) { const a = s.align; n.align = {part: sw[a.part] || a.part, pn: a.pn, tn: a.tn, gate: a.gate.map(my)}; }
+      return n;
+    });
+    S.steps[5].align.pn = 'քո առջևի ձախ անկյուն';
+    S.mirrored = true;
+    return true;
+  }
+  if (key === 'turn3') {
+    S.doneTitle = 'Շրջվեցիր';                            // three-point turn on a narrow street
+    const T = TUNE.turn3, W = T.W || 4;
+    S.ground.push(['grass', rect(-60, -40, 60, 40)], ['walk', rect(-60, -W - 3, 60, W + 3)], ['asph', rect(-60, -W, 60, W)]);
+    S.curbs.push(rect(-60, -W - 0.3, 60, -W), rect(-60, W, 60, W + 0.3));
+    S.bushes.push([-60, 60, -W - 11, -W - 3.6, 9], [-60, 60, W + 3.6, W + 11, 10]);
+    S.lines.push([[-60, 0], [60, 0], '#f7f7f2', 0.12, [1.5, 1.5]]);
+    S.cars = [[-14, -W + 1.0, 0, COLS[1]], [17, W - 1.0, Math.PI, COLS[4]]];
+    S.start = [0, T.y0, 0];
+    const cs_ = c => corners(c.x, c.y, c.th);
+    S.path = genPath(S.start, [
+      {g: 1, d: DMAX, dry: true, until: c => Math.max(...cs_(c).map(p => p[1])) >= W - T.a},
+      {g: -1, d: -DMAX, dry: true, until: c => Math.min(...cs_(c).map(p => p[1])) <= -W + T.a2},
+      {g: 1, d: DMAX, dry: true, until: c => c.th >= Math.PI - T.b},
+      {g: 1, d: 0, until: c => c.x <= -6},
+    ]);
+    // which corner is closest to the kerb at the end of each leg (that is the one to watch)
+    const legEnd = (gr) => { let k = 0; for (let i = 1; i < S.path.length; i++) if (S.path[i][4] !== S.path[i - 1][4] && S.path[i - 1][4] === gr) { k = i - 1; break; } return S.path[k]; };
+    const e1 = legEnd(1), e2 = legEnd(-1), Q = (e, n) => P({x: e[0], y: e[1], th: e[2]}, n);
+    const p1 = ['flc', 'frc', 'fb'].reduce((a, n) => Q(e1, n)[1] > Q(e1, a)[1] ? n : a, 'fb');
+    const p2 = ['rlc', 'rrc', 'rb'].reduce((a, n) => Q(e2, n)[1] < Q(e2, a)[1] ? n : a, 'rb');
+    const NM = {flc: 'առջևի ձախ անկյուն', frc: 'առջևի աջ անկյուն', fb: 'առջևի բամպեր', rlc: 'հետևի ձախ անկյուն', rrc: 'հետևի աջ անկյուն', rb: 'հետևի բամպեր'};
+    S.target = null; S.anchor = [2, 0];
+    S.evalFn = (c, cs) => {
+      if (Math.abs(angDiff(c.th, Math.PI)) > 0.15 || !cs.every(p => p[1] > 0.05 && p[1] < W - 0.05) || c.x > 2) return null;
+      return {stars: moves <= 2 ? 3 : moves <= 4 ? 2 : 1, txt: `${moves + 1} շարժում`};
+    };
+    S.steps = [
+      {t: 'Շրջադարձ 3 քայլով։ Արգելակը սեղմած՝ ▲ ▲ (D)։ Ցուցիչը՝ ձախ, ստուգիր հայելիները։ Ղեկը մինչև վերջ ՁԱԽ և դանդաղ առաջ։', done: c => c.gear === 'D' && c.d > 0.35},
+      {stop: true, align: {part: p1, pn: NM[p1], tn: 'մայթեզրից ~60 սմ', gate: [[-6, W - T.a], [8, W - T.a]]}, t: 'Կանգնիր, երբ առջևը մայթեզրից մոտ 60 սմ մնա։ Վերջին սանտիմետրերին ղեկը սկսիր պտտել ԱՋ։', done: c => c.gear === 'D' && Math.max(...cs_(c).map(p => p[1])) >= W - T.a - 0.3},
+      {t: 'Արգելակը սեղմած՝ ▼ (D → R)։ Ղեկը մինչև վերջ ԱՋ։ Նայիր հետ՝ ուսերի վրայով։', done: c => c.gear === 'R' && c.d < -0.35},
+      {stop: true, align: {part: p2, pn: NM[p2], tn: 'մայթեզրից ~60 սմ', gate: [[-6, -W + T.a2], [8, -W + T.a2]]}, t: 'Դանդաղ հետ։ Կանգնիր, երբ հետևը մայթեզրից մոտ 60 սմ մնա։', done: c => c.gear === 'R' && Math.min(...cs_(c).map(p => p[1])) <= -W + T.a2 + 0.3},
+      {t: 'Արգելակը սեղմած՝ ▲ (R → D)։ Ղեկը մինչև վերջ ՁԱԽ, դանդաղ առաջ։', done: c => c.gear === 'D' && c.th > Math.PI - 0.6},
+      {t: 'Երբ մեքենան ուղղվի փողոցին, ղեկն ուղիղ և շարունակիր քո (աջ) գոտով։', done: () => false},
+    ];
+    return true;
+  }
+  if (key === 'revcorner') {
+    S.doneTitle = 'Ստացվեց';                        // reverse around a corner into a side street on the right
+    const T = TUNE.revcorner, xa = -7, xb = 0, Rk = 3, Wm = 7;
+    S.ground.push(['grass', rect(-60, -60, 60, 60)], ['asph', rect(-60, 0, 60, Wm)], ['asph', rect(xa, -60, xb, 0)], ['asph', rect(xb, -Rk, xb + Rk, 0)], ['asph', rect(xa - Rk, -Rk, xa, 0)]);
+    const arc = (cx, cy, r, a0, a1, n = 10) => [...Array(n + 1)].map((_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
+    S.ground.push(['grass', [[xb + Rk, -Rk], ...arc(xb + Rk, -Rk, Rk, Math.PI / 2, Math.PI)]], ['grass', [[xa - Rk, -Rk], ...arc(xa - Rk, -Rk, Rk, 0, Math.PI / 2)]]);
+    S.curbs.push(rect(-60, Wm, 60, Wm + 0.3), rect(xb + Rk, -0.3, 60, 0), rect(-60, -0.3, xa - Rk, 0), rect(xb, -60, xb + 0.3, -Rk), rect(xa - 0.3, -60, xa, -Rk));
+    for (const [cx, a0, a1] of [[xb + Rk, Math.PI / 2, Math.PI], [xa - Rk, 0, Math.PI / 2]]) {
+      const o = arc(cx, -Rk, Rk, a0, a1, 8), i = arc(cx, -Rk, Rk - 0.3, a0, a1, 8);
+      for (let k = 0; k < 8; k++) S.curbs.push([o[k], o[k + 1], i[k + 1], i[k]]);
+    }
+    S.bushes.push([-60, 60, Wm + 1, Wm + 9, 11], [xb + 1.5, 60, -14, -5, 12], [-60, xa - 1.5, -14, -5, 13]);
+    S.lines.push([[-60, Wm / 2], [60, Wm / 2], '#f7f7f2', 0.12, [1.5, 1.5]]);
+    S.cars = [[22, Wm - 1.2, Math.PI, COLS[3]], [-20, 1.3, 0, COLS[5]]];
+    S.start = [10, 1.6, 0];
+    const AX = xb + Rk + T.a;
+    S.path = genPath(S.start, [
+      {g: -1, d: 0, until: c => c.x <= AX},
+      {g: -1, d: -T.k, until: c => c.th >= Math.PI / 2 - T.b},
+      {g: -1, d: 0, until: c => P(c, 'rb')[1] <= -9},
+    ]);
+    S.target = null; S.anchor = [xb - 1, -2];
+    S.evalFn = (c, cs) => {
+      if (Math.abs(angDiff(c.th, Math.PI / 2)) > 0.12 || !cs.every(p => p[1] < -0.5 && p[0] > xa && p[0] < xb)) return null;
+      const gap = xb - Math.max(...cs.map(p => p[0]));
+      let st = 3; const notes = [`մայթեզրից ${Math.round(gap * 100)} սմ`];
+      if (gap > 0.9) st--;
+      const deg = Math.round(Math.abs(angDiff(c.th, Math.PI / 2)) * 180 / Math.PI); if (deg > 3) { st--; notes.push(`թեքությունը ${deg}°`); }
+      if (moves > 0) { st--; notes.push(`${moves + 1} շարժում`); }
+      return {stars: Math.max(1, st), txt: notes.join(' · ')};
+    };
+    const kerbMid = arc(xb + Rk, -Rk, Rk, Math.PI * 0.75, Math.PI * 0.75, 1)[0];
+    S.steps = [
+      {t: 'Հետընթաց անկյան շուրջ՝ աջ կողմի փողոցը։ Արգելակը սեղմած՝ ▼ ▲ (P → R)։ Նայիր հետ՝ ուսերի վրայով։', done: c => c.gear === 'R'},
+      {align: {part: 'rrw', pn: 'հետևի աջ անիվ', tn: 'անկյան սկիզբ', gate: [[AX, 0], [AX, Wm / 2]]}, t: 'Ուղիղ հետ մայթեզրի երկայնքով (~50 սմ)։ Երբ հետևի անիվները հասնեն անկյան սկզբին, ղեկը մինչև վերջ ԱՋ։', r: 'Աջ հայելի․ մայթեզրը', done: c => c.d < -0.05},
+      {t: 'Դանդաղ հետ։ Աջ հայելում մայթեզրը թող մնա նույն հեռավորության վրա. մոտենում է՝ ղեկը քիչ ձախ, հեռանում է՝ քիչ աջ։', r: 'Աջ հայելի․ ~50 սմ մայթեզրից', ref: {src: 'rmir', to: () => [kerbMid]}, done: c => c.th > Math.PI / 2 - T.b - 0.05},
+      {t: 'Մեքենան ուղիղ է փողոցին․ ղեկն ուղիղ։', done: c => Math.abs(c.d) < 0.05},
+      {align: {part: 'rb', pn: 'հետևի բամպեր', tn: '~5 մ փողոցի մեջ', gate: [[xa, -9], [xb, -9]]}, t: 'Ուղիղ հետ ևս ~5 մ։ Կանգնիր և P։', done: () => false},
+    ];
+    return true;
+  }
+  return false;
+}
+
 function makeScen(key) {
-  const S = {key, ground: [], lines: [], arrows: [], cars: [], obst: [], bushes: [], curbs: []};
-  if (key === 'perp') {
+  const S = {key, ground: [], lines: [], arrows: [], cars: [], obst: [], bushes: [], curbs: [], blocks: []};
+  if (extraScen(key, S)) { /* built in extra.js */ }
+  else if (key === 'perp') {
     const g = G.perp, fp = g.fp, yb = g.yb, ye = g.ye, yo = ye - 6.8;
     S.start = g.start; S.path = g.path;
     S.ground.push(['grass', rect(fp[0] - 60, yo - 30, fp[0] + 60, yb + 30)], ['asph', rect(fp[0] - 60, yo - 5.5, fp[0] + 60, yb)]);
@@ -441,8 +817,9 @@ function makeScen(key) {
       {align: {part: 'fb', pn: 'առջևի բամպեր', tn: 'մայթեզրից 30 սմ', gate: [endx(-0.5, yb - 0.3), endx(0.5, yb - 0.3)]}, t: 'Հավասարվեցիր գծերին․ ղեկն ուղիղ, դանդաղ մինչև վերջ (~30 սմ)։ Կանգնիր և P։', ref: {src: 'eye', to: () => [endx(-0.5, yb - 0.3), endx(0.5, yb - 0.3)]}, done: () => false},
     ];
   }
+  fixOrig(key, S);
   // obstacles
-  S.obst = S.cars.map(c => corners(c[0], c[1], c[2])).concat(S.curbs);
+  S.obst = S.cars.map(c => corners(c[0], c[1], c[2])).concat(S.curbs, S.blocks.map(b => b[0]));
   // ideal point for every hint step, taken from the correct (demo) path
   if (S.steps && S.path) {
     const st = p => ({x: p[0], y: p[1], th: p[2], d: p[3], v: 0, gear: p[4] === -1 ? 'R' : p[4] === 1 ? 'D' : 'P'});
@@ -537,6 +914,11 @@ function drawWorld(S) {
   ctx.lineCap = 'round';
   for (const [a, b, col, w, dash] of S.lines) { ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.stroke(); }
   ctx.setLineDash([]);
+  for (const [poly, h, col] of S.blocks) {          // pillars, walls, garage doors: a solid block with a shadow and a lit top
+    ctx.beginPath(); poly.forEach((p, i) => i ? ctx.lineTo(p[0] + 0.12, p[1] - 0.12) : ctx.moveTo(p[0] + 0.12, p[1] - 0.12)); ctx.closePath(); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fill();
+    ctx.beginPath(); poly.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+    ctx.lineWidth = 0.05; ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.stroke();
+  }
   for (const [x, y] of S.arrows) {
     ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 1.6, y); ctx.strokeStyle = 'rgba(242,242,237,.75)'; ctx.lineWidth = 0.16; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x + 2.1, y); ctx.lineTo(x + 1.5, y + 0.38); ctx.lineTo(x + 1.5, y - 0.38); ctx.closePath(); ctx.fillStyle = 'rgba(242,242,237,.75)'; ctx.fill();
@@ -553,12 +935,29 @@ function build3d(S) {
     const dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1, nx = -dy / m * w / 2, ny = dx / m * w / 2;
     q([[a[0] + nx, a[1] + ny], [b[0] + nx, b[1] + ny], [b[0] - nx, b[1] - ny], [a[0] - nx, a[1] - ny]], col === '#f2cc38' ? [242, 204, 56] : [246, 246, 240]);
   }
-  for (const poly of S.curbs) {                 // in 3 m pieces, so the far-to-near drawing order stays right
-    const x0 = poly[0][0], x1 = poly[2][0], n = Math.max(1, Math.ceil((x1 - x0) / 3));
-    for (let i = 0; i < n; i++) box(faces, 0, 0, 0, x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n, poly[0][1], poly[2][1], 0, 0.15, {s: [179, 179, 179]});
-  }
+  // long pieces are cut into 3 m parts, so the far-to-near drawing order stays right
+  const pieces = poly => {
+    const xs = poly.map(p => p[0]), ys = poly.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const axis = poly.length === 4 && poly.every(p => (p[0] === x0 || p[0] === x1) && (p[1] === y0 || p[1] === y1));
+    if (!axis) return [poly];
+    const out = [];
+    if (x1 - x0 >= y1 - y0) { const n = Math.max(1, Math.ceil((x1 - x0) / 3)); for (let i = 0; i < n; i++) out.push(rect(x0 + (x1 - x0) * i / n, y0, x0 + (x1 - x0) * (i + 1) / n, y1)); }
+    else { const n = Math.max(1, Math.ceil((y1 - y0) / 3)); for (let i = 0; i < n; i++) out.push(rect(x0, y0 + (y1 - y0) * i / n, x1, y0 + (y1 - y0) * (i + 1) / n)); }
+    return out;
+  };
+  for (const poly of S.curbs) for (const p of pieces(poly)) prism(faces, p, 0.15, [179, 179, 179]);
+  for (const [poly, h, col] of S.blocks) for (const p of pieces(poly)) prism(faces, p, h, hexRgb(col));
   for (const c of S.cars) carBoxes(faces, c[0], c[1], c[2], hexRgb(c[3]));
   return {ground, faces};
+}
+function prism(F, poly, h, col) {
+  let pts = poly.slice(); let a = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; }
+  if (a < 0) pts.reverse();
+  F.push([pts.map(p => [p[0], p[1], h]), col.map(v => v * 1.05), [0, 0, 1]]);
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i], q = pts[(i + 1) % pts.length], dx = q[0] - p[0], dy = q[1] - p[1], m = Math.hypot(dx, dy) || 1;
+    F.push([[[p[0], p[1], 0], [q[0], q[1], 0], [q[0], q[1], h], [p[0], p[1], h]], col, [dy / m, -dx / m, 0]]);
+  }
 }
 function hexRgb(h) { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }
 function box(F, cx, cy, th, x0, x1, y0, y1, z0, z1, cols, only) {
@@ -683,12 +1082,20 @@ try { best = JSON.parse(localStorage.getItem('park-best') || '{}'); } catch (e) 
 // the list of parking types: add a new entry here (and a makeScen branch) to get a new card on the start page
 const SCEN = [
   ['perp', 'Ուղղահայաց', 'Հետընթացով մտնել երկու մեքենայի միջև՝ 90° տեղ։', 1],
+  ['fwd', 'Ուղղահայաց՝ առջևով', 'Մտնել 90° տեղ առջևով, ինչպես սուպերմարկետի կայանատեղիում։', 1],
+  ['perpout', 'Դուրս գալ ուղղահայացից', 'Հետընթացով դուրս գալ երկու մեքենայի միջից։', 2],
+  ['pillar', 'Սյան կողքին', 'Ստորգետնյա կայանատեղի․ հետընթացով մտնել սյան կողքի տեղ։', 3],
   ['par', 'Զուգահեռ', 'Գրպան՝ մայթեզրի երկայնքով, երկու մեքենայի միջև։', 2],
-  ['angle', 'Անկյունային', 'Առջևով մտնել թեք (60°) տեղ։', 1],
+  ['parleft', 'Զուգահեռ՝ ձախ կողմում', 'Միակողմանի փողոց․ գրպան ձախ մայթեզրի երկայնքով։', 2],
   ['tight', 'Նեղ տեղ', 'Զուգահեռ կայանում շատ փոքր տեղում՝ մի քանի շարժումով։', 3],
   ['leave', 'Դուրս գալ', 'Դուրս գալ նեղ գրպանից՝ առանց դիպչելու։', 2],
+  ['angle', 'Անկյունային', 'Առջևով մտնել թեք (60°) տեղ։', 1],
+  ['angleout', 'Դուրս գալ թեք տեղից', 'Հետընթացով դուրս գալ 60° տեղից։', 1],
+  ['garage', 'Նեղ ավտոտնակ', 'Հետընթացով մտնել ավտոտնակ՝ կողքերից ~30 սմ։', 3],
+  ['revcorner', 'Հետընթաց անկյան շուրջ', 'Հետընթացով թեքվել աջ փողոց՝ մայթեզրի երկայնքով։', 3],
+  ['turn3', 'Շրջադարձ 3 քայլով', 'Նեղ փողոցում շրջվել՝ առաջ, հետ, առաջ։', 2],
 ];
-const SCEN_ICO = {"perp": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#4a4d55\"/><g stroke=\"#f7f7f2\" stroke-width=\"2\"><line x1=\"14\" y1=\"4\" x2=\"14\" y2=\"46\"/><line x1=\"40\" y1=\"4\" x2=\"40\" y2=\"46\"/><line x1=\"66\" y1=\"4\" x2=\"66\" y2=\"46\"/><line x1=\"92\" y1=\"4\" x2=\"92\" y2=\"46\"/><line x1=\"118\" y1=\"4\" x2=\"118\" y2=\"46\"/><line x1=\"144\" y1=\"4\" x2=\"144\" y2=\"46\"/></g><rect x=\"18\" y=\"8\" width=\"18\" height=\"34\" rx=\"4\" fill=\"#ffcc26\"/><rect x=\"96\" y=\"8\" width=\"18\" height=\"34\" rx=\"4\" fill=\"#e5403f\"/><rect x=\"122\" y=\"8\" width=\"18\" height=\"34\" rx=\"4\" fill=\"#3f7de0\"/><path d=\"M128 78 C 90 78, 66 72, 66 40\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M59 46 L66 34 L73 46\" fill=\"#7ff0a2\"/><rect x=\"118\" y=\"68\" width=\"34\" height=\"18\" rx=\"4\" fill=\"#f7f7fa\"/><rect x=\"122\" y=\"71\" width=\"7\" height=\"12\" rx=\"2\" fill=\"#8bb4e8\"/>", "par": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#4a4d55\"/><rect x=\"0\" y=\"78\" width=\"160\" height=\"22\" fill=\"#b9b6ac\"/><line x1=\"0\" y1=\"78\" x2=\"160\" y2=\"78\" stroke=\"#ddd\" stroke-width=\"3\"/><rect x=\"6\" y=\"56\" width=\"40\" height=\"18\" rx=\"4\" fill=\"#3f7de0\"/><rect x=\"112\" y=\"56\" width=\"42\" height=\"18\" rx=\"4\" fill=\"#ffcc26\"/><path d=\"M120 34 C 90 34, 86 64, 58 66\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M62 59 L50 66 L62 72\" fill=\"#7ff0a2\"/><rect x=\"110\" y=\"24\" width=\"40\" height=\"18\" rx=\"4\" fill=\"#f7f7fa\"/><rect x=\"141\" y=\"27\" width=\"6\" height=\"12\" rx=\"2\" fill=\"#8bb4e8\"/>", "angle": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#4a4d55\"/><g stroke=\"#f7f7f2\" stroke-width=\"2\"><line x1=\"0\" y1=\"48\" x2=\"22\" y2=\"4\"/><line x1=\"28\" y1=\"48\" x2=\"50\" y2=\"4\"/><line x1=\"56\" y1=\"48\" x2=\"78\" y2=\"4\"/><line x1=\"84\" y1=\"48\" x2=\"106\" y2=\"4\"/><line x1=\"112\" y1=\"48\" x2=\"134\" y2=\"4\"/><line x1=\"140\" y1=\"48\" x2=\"162\" y2=\"4\"/><line x1=\"168\" y1=\"48\" x2=\"190\" y2=\"4\"/></g><g transform=\"rotate(-63 30 26)\"><rect x=\"12\" y=\"17\" width=\"36\" height=\"17\" rx=\"4\" fill=\"#ff8c33\"/></g><g transform=\"rotate(-63 114 26)\"><rect x=\"96\" y=\"17\" width=\"36\" height=\"17\" rx=\"4\" fill=\"#2fbf5b\"/></g><path d=\"M30 80 C 60 80, 72 72, 80 34\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M73 38 L82 26 L87 41\" fill=\"#7ff0a2\"/><rect x=\"4\" y=\"72\" width=\"34\" height=\"17\" rx=\"4\" fill=\"#f7f7fa\"/><rect x=\"29\" y=\"75\" width=\"6\" height=\"11\" rx=\"2\" fill=\"#8bb4e8\"/><g fill=\"#fff\" opacity=\".7\"><path d=\"M100 86h24l-6-5M124 86l-6 5\"/></g>", "tight": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#4a4d55\"/><rect x=\"0\" y=\"78\" width=\"160\" height=\"22\" fill=\"#b9b6ac\"/><line x1=\"0\" y1=\"78\" x2=\"160\" y2=\"78\" stroke=\"#ddd\" stroke-width=\"3\"/><rect x=\"4\" y=\"56\" width=\"42\" height=\"18\" rx=\"4\" fill=\"#3f7de0\"/><rect x=\"114\" y=\"56\" width=\"42\" height=\"18\" rx=\"4\" fill=\"#e5403f\"/><rect x=\"58\" y=\"54\" width=\"44\" height=\"18\" rx=\"4\" fill=\"#f7f7fa\" transform=\"rotate(-8 80 63)\"/><path d=\"M62 40 h36 M92 34 l7 6 l-7 6 M68 34 l-7 6 l7 6\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\"/><text x=\"80\" y=\"24\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"800\" fill=\"#ffcc26\">↔ 70 սմ</text>", "leave": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#4a4d55\"/><rect x=\"0\" y=\"78\" width=\"160\" height=\"22\" fill=\"#b9b6ac\"/><line x1=\"0\" y1=\"78\" x2=\"160\" y2=\"78\" stroke=\"#ddd\" stroke-width=\"3\"/><rect x=\"4\" y=\"56\" width=\"40\" height=\"18\" rx=\"4\" fill=\"#ffcc26\"/><rect x=\"114\" y=\"56\" width=\"42\" height=\"18\" rx=\"4\" fill=\"#3f7de0\"/><rect x=\"58\" y=\"56\" width=\"42\" height=\"18\" rx=\"4\" fill=\"#f7f7fa\"/><rect x=\"91\" y=\"59\" width=\"6\" height=\"12\" rx=\"2\" fill=\"#8bb4e8\"/><path d=\"M98 56 C 116 40, 120 26, 150 24\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M144 17 L156 24 L144 31\" fill=\"#7ff0a2\"/>"};
+const SCEN_ICO = {"perp": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#4a4d55\"/><g stroke=\"#f7f7f2\" stroke-width=\"2\"><line x1=\"14\" y1=\"4\" x2=\"14\" y2=\"46\"/><line x1=\"40\" y1=\"4\" x2=\"40\" y2=\"46\"/><line x1=\"66\" y1=\"4\" x2=\"66\" y2=\"46\"/><line x1=\"92\" y1=\"4\" x2=\"92\" y2=\"46\"/><line x1=\"118\" y1=\"4\" x2=\"118\" y2=\"46\"/><line x1=\"144\" y1=\"4\" x2=\"144\" y2=\"46\"/></g><rect x=\"18\" y=\"8\" width=\"18\" height=\"34\" rx=\"4\" fill=\"#ffcc26\"/><rect x=\"96\" y=\"8\" width=\"18\" height=\"34\" rx=\"4\" fill=\"#e5403f\"/><rect x=\"122\" y=\"8\" width=\"18\" height=\"34\" rx=\"4\" fill=\"#3f7de0\"/><path d=\"M128 78 C 90 78, 66 72, 66 40\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M59 46 L66 34 L73 46\" fill=\"#7ff0a2\"/><rect x=\"118\" y=\"68\" width=\"34\" height=\"18\" rx=\"4\" fill=\"#f7f7fa\"/><rect x=\"122\" y=\"71\" width=\"7\" height=\"12\" rx=\"2\" fill=\"#8bb4e8\"/>", "par": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#4a4d55\"/><rect x=\"0\" y=\"78\" width=\"160\" height=\"22\" fill=\"#b9b6ac\"/><line x1=\"0\" y1=\"78\" x2=\"160\" y2=\"78\" stroke=\"#ddd\" stroke-width=\"3\"/><rect x=\"6\" y=\"56\" width=\"40\" height=\"18\" rx=\"4\" fill=\"#3f7de0\"/><rect x=\"112\" y=\"56\" width=\"42\" height=\"18\" rx=\"4\" fill=\"#ffcc26\"/><path d=\"M120 34 C 90 34, 86 64, 58 66\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M62 59 L50 66 L62 72\" fill=\"#7ff0a2\"/><rect x=\"110\" y=\"24\" width=\"40\" height=\"18\" rx=\"4\" fill=\"#f7f7fa\"/><rect x=\"141\" y=\"27\" width=\"6\" height=\"12\" rx=\"2\" fill=\"#8bb4e8\"/>", "angle": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#4a4d55\"/><g stroke=\"#f7f7f2\" stroke-width=\"2\"><line x1=\"0\" y1=\"48\" x2=\"22\" y2=\"4\"/><line x1=\"28\" y1=\"48\" x2=\"50\" y2=\"4\"/><line x1=\"56\" y1=\"48\" x2=\"78\" y2=\"4\"/><line x1=\"84\" y1=\"48\" x2=\"106\" y2=\"4\"/><line x1=\"112\" y1=\"48\" x2=\"134\" y2=\"4\"/><line x1=\"140\" y1=\"48\" x2=\"162\" y2=\"4\"/><line x1=\"168\" y1=\"48\" x2=\"190\" y2=\"4\"/></g><g transform=\"rotate(-63 30 26)\"><rect x=\"12\" y=\"17\" width=\"36\" height=\"17\" rx=\"4\" fill=\"#ff8c33\"/></g><g transform=\"rotate(-63 114 26)\"><rect x=\"96\" y=\"17\" width=\"36\" height=\"17\" rx=\"4\" fill=\"#2fbf5b\"/></g><path d=\"M30 80 C 60 80, 72 72, 80 34\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M73 38 L82 26 L87 41\" fill=\"#7ff0a2\"/><rect x=\"4\" y=\"72\" width=\"34\" height=\"17\" rx=\"4\" fill=\"#f7f7fa\"/><rect x=\"29\" y=\"75\" width=\"6\" height=\"11\" rx=\"2\" fill=\"#8bb4e8\"/><g fill=\"#fff\" opacity=\".7\"><path d=\"M100 86h24l-6-5M124 86l-6 5\"/></g>", "tight": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#4a4d55\"/><rect x=\"0\" y=\"78\" width=\"160\" height=\"22\" fill=\"#b9b6ac\"/><line x1=\"0\" y1=\"78\" x2=\"160\" y2=\"78\" stroke=\"#ddd\" stroke-width=\"3\"/><rect x=\"4\" y=\"56\" width=\"42\" height=\"18\" rx=\"4\" fill=\"#3f7de0\"/><rect x=\"114\" y=\"56\" width=\"42\" height=\"18\" rx=\"4\" fill=\"#e5403f\"/><rect x=\"58\" y=\"54\" width=\"44\" height=\"18\" rx=\"4\" fill=\"#f7f7fa\" transform=\"rotate(-8 80 63)\"/><path d=\"M62 40 h36 M92 34 l7 6 l-7 6 M68 34 l-7 6 l7 6\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\"/><text x=\"80\" y=\"24\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"800\" fill=\"#ffcc26\">↔ 70 սմ</text>", "leave": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#4a4d55\"/><rect x=\"0\" y=\"78\" width=\"160\" height=\"22\" fill=\"#b9b6ac\"/><line x1=\"0\" y1=\"78\" x2=\"160\" y2=\"78\" stroke=\"#ddd\" stroke-width=\"3\"/><rect x=\"4\" y=\"56\" width=\"40\" height=\"18\" rx=\"4\" fill=\"#ffcc26\"/><rect x=\"114\" y=\"56\" width=\"42\" height=\"18\" rx=\"4\" fill=\"#3f7de0\"/><rect x=\"58\" y=\"56\" width=\"42\" height=\"18\" rx=\"4\" fill=\"#f7f7fa\"/><rect x=\"91\" y=\"59\" width=\"6\" height=\"12\" rx=\"2\" fill=\"#8bb4e8\"/><path d=\"M98 56 C 116 40, 120 26, 150 24\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M144 17 L156 24 L144 31\" fill=\"#7ff0a2\"/>", "fwd": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#4a4d55\"/><g stroke=\"#f7f7f2\" stroke-width=\"2\"><line x1=\"14\" y1=\"4\" x2=\"14\" y2=\"46\"/><line x1=\"40\" y1=\"4\" x2=\"40\" y2=\"46\"/><line x1=\"66\" y1=\"4\" x2=\"66\" y2=\"46\"/><line x1=\"92\" y1=\"4\" x2=\"92\" y2=\"46\"/><line x1=\"118\" y1=\"4\" x2=\"118\" y2=\"46\"/><line x1=\"144\" y1=\"4\" x2=\"144\" y2=\"46\"/></g><rect x=\"18\" y=\"8\" width=\"18\" height=\"34\" rx=\"4\" fill=\"#ffcc26\"/><rect x=\"96\" y=\"8\" width=\"18\" height=\"34\" rx=\"4\" fill=\"#e5403f\"/><rect x=\"122\" y=\"8\" width=\"18\" height=\"34\" rx=\"4\" fill=\"#3f7de0\"/><path d=\"M20 80 C 56 80, 66 70, 66 44\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M59 50 L66 38 L73 50\" fill=\"#7ff0a2\"/><rect x=\"6\" y=\"70\" width=\"34\" height=\"18\" rx=\"4\" fill=\"#f7f7fa\"/>", "perpout": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#4a4d55\"/><g stroke=\"#f7f7f2\" stroke-width=\"2\"><line x1=\"14\" y1=\"4\" x2=\"14\" y2=\"46\"/><line x1=\"40\" y1=\"4\" x2=\"40\" y2=\"46\"/><line x1=\"66\" y1=\"4\" x2=\"66\" y2=\"46\"/><line x1=\"92\" y1=\"4\" x2=\"92\" y2=\"46\"/><line x1=\"118\" y1=\"4\" x2=\"118\" y2=\"46\"/><line x1=\"144\" y1=\"4\" x2=\"144\" y2=\"46\"/></g><rect x=\"18\" y=\"8\" width=\"18\" height=\"34\" rx=\"4\" fill=\"#ffcc26\"/><rect x=\"96\" y=\"8\" width=\"18\" height=\"34\" rx=\"4\" fill=\"#e5403f\"/><rect x=\"57\" y=\"8\" width=\"18\" height=\"34\" rx=\"4\" fill=\"#f7f7fa\"/><path d=\"M66 46 C 66 70, 80 80, 116 80\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M110 73 L122 80 L110 87\" fill=\"#7ff0a2\"/>", "angleout": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#4a4d55\"/><g stroke=\"#f7f7f2\" stroke-width=\"2\"><line x1=\"0\" y1=\"48\" x2=\"22\" y2=\"4\"/><line x1=\"28\" y1=\"48\" x2=\"50\" y2=\"4\"/><line x1=\"56\" y1=\"48\" x2=\"78\" y2=\"4\"/><line x1=\"84\" y1=\"48\" x2=\"106\" y2=\"4\"/><line x1=\"112\" y1=\"48\" x2=\"134\" y2=\"4\"/><line x1=\"140\" y1=\"48\" x2=\"162\" y2=\"4\"/><line x1=\"168\" y1=\"48\" x2=\"190\" y2=\"4\"/></g><g transform=\"rotate(-63 30 26)\"><rect x=\"12\" y=\"17\" width=\"36\" height=\"17\" rx=\"4\" fill=\"#ff8c33\"/></g><g transform=\"rotate(-63 86 26)\"><rect x=\"68\" y=\"17\" width=\"36\" height=\"17\" rx=\"4\" fill=\"#f7f7fa\"/></g><g transform=\"rotate(-63 114 26)\"><rect x=\"96\" y=\"17\" width=\"36\" height=\"17\" rx=\"4\" fill=\"#2fbf5b\"/></g><path d=\"M80 50 C 74 74, 96 82, 140 82\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M134 75 L146 82 L134 89\" fill=\"#7ff0a2\"/>", "pillar": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#55575e\"/><rect x=\"0\" y=\"0\" width=\"160\" height=\"5\" fill=\"#9a9ca3\"/><g stroke=\"#f7f7f2\" stroke-width=\"2\"><line x1=\"14\" y1=\"4\" x2=\"14\" y2=\"46\"/><line x1=\"40\" y1=\"4\" x2=\"40\" y2=\"46\"/><line x1=\"66\" y1=\"4\" x2=\"66\" y2=\"46\"/><line x1=\"92\" y1=\"4\" x2=\"92\" y2=\"46\"/><line x1=\"118\" y1=\"4\" x2=\"118\" y2=\"46\"/><line x1=\"144\" y1=\"4\" x2=\"144\" y2=\"46\"/></g><rect x=\"18\" y=\"8\" width=\"18\" height=\"34\" rx=\"4\" fill=\"#ffcc26\"/><rect x=\"122\" y=\"8\" width=\"18\" height=\"34\" rx=\"4\" fill=\"#3f7de0\"/><rect x=\"60\" y=\"40\" width=\"10\" height=\"10\" fill=\"#a7a9b0\" stroke=\"#fff\" stroke-width=\"1\"/><path d=\"M130 80 C 92 80, 80 74, 80 46\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M73 52 L80 40 L87 52\" fill=\"#7ff0a2\"/><rect x=\"118\" y=\"70\" width=\"34\" height=\"18\" rx=\"4\" fill=\"#f7f7fa\"/>", "garage": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#4a4d55\"/><g fill=\"#c9b79c\"><rect x=\"10\" y=\"4\" width=\"4\" height=\"50\"/><rect x=\"48\" y=\"4\" width=\"4\" height=\"50\"/><rect x=\"84\" y=\"4\" width=\"4\" height=\"50\"/><rect x=\"120\" y=\"4\" width=\"4\" height=\"50\"/><rect x=\"10\" y=\"4\" width=\"114\" height=\"4\"/></g><rect x=\"14\" y=\"50\" width=\"34\" height=\"3\" fill=\"#7f8b99\"/><rect x=\"88\" y=\"50\" width=\"32\" height=\"3\" fill=\"#7f8b99\"/><path d=\"M140 82 C 80 82, 68 76, 68 50\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M61 56 L68 44 L75 56\" fill=\"#7ff0a2\"/><rect x=\"120\" y=\"73\" width=\"34\" height=\"17\" rx=\"4\" fill=\"#f7f7fa\"/>", "parleft": "<g transform=\"translate(0 100) scale(1 -1)\"><rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#4a4d55\"/><rect x=\"0\" y=\"78\" width=\"160\" height=\"22\" fill=\"#b9b6ac\"/><line x1=\"0\" y1=\"78\" x2=\"160\" y2=\"78\" stroke=\"#ddd\" stroke-width=\"3\"/><rect x=\"6\" y=\"56\" width=\"40\" height=\"18\" rx=\"4\" fill=\"#3f7de0\"/><rect x=\"112\" y=\"56\" width=\"42\" height=\"18\" rx=\"4\" fill=\"#ffcc26\"/><path d=\"M120 34 C 90 34, 86 64, 58 66\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M62 59 L50 66 L62 72\" fill=\"#7ff0a2\"/><rect x=\"110\" y=\"24\" width=\"40\" height=\"18\" rx=\"4\" fill=\"#f7f7fa\"/><rect x=\"141\" y=\"27\" width=\"6\" height=\"12\" rx=\"2\" fill=\"#8bb4e8\"/></g>", "turn3": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#b9b6ac\"/><rect x=\"0\" y=\"16\" width=\"160\" height=\"68\" fill=\"#4a4d55\"/><line x1=\"0\" y1=\"50\" x2=\"160\" y2=\"50\" stroke=\"#fff\" stroke-width=\"2\" stroke-dasharray=\"8 8\"/><path d=\"M40 72 C 60 70, 70 40, 86 26\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M82 20 L92 24 L86 32\" fill=\"#7ff0a2\"/><path d=\"M90 30 C 100 50, 100 62, 110 72\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M104 76 L114 76 L110 66\" fill=\"#7ff0a2\"/><path d=\"M112 70 C 100 40, 80 34, 46 34\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M52 27 L40 34 L52 41\" fill=\"#7ff0a2\"/><rect x=\"20\" y=\"62\" width=\"30\" height=\"15\" rx=\"4\" fill=\"#f7f7fa\"/>", "revcorner": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#6b8f1c\"/><rect x=\"0\" y=\"0\" width=\"160\" height=\"46\" fill=\"#4a4d55\"/><rect x=\"40\" y=\"40\" width=\"42\" height=\"60\" fill=\"#4a4d55\"/><path d=\"M82 46 Q 82 46 96 46 L 96 46\" stroke=\"#ddd\"/><path d=\"M82 100 L82 60 Q82 46 96 46 L160 46\" fill=\"none\" stroke=\"#ddd\" stroke-width=\"3\"/><path d=\"M40 100 L40 60 Q40 46 26 46 L0 46\" fill=\"none\" stroke=\"#ddd\" stroke-width=\"3\"/><path d=\"M120 32 C 80 32, 70 40, 68 86\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M61 80 L68 92 L75 80\" fill=\"#7ff0a2\"/><rect x=\"116\" y=\"24\" width=\"34\" height=\"16\" rx=\"4\" fill=\"#f7f7fa\"/>"};
 function renderHome() {
   $('hgrid').innerHTML = SCEN.map(([k, n, d, lv]) => {
     const b = best[k] || 0;
@@ -877,6 +1284,7 @@ function hitTest() {
   return null;
 }
 function evaluate() {
+  if (S.evalFn) return S.evalFn(car, corners(car.x, car.y, car.th));
   if (S.leave) {
     const cs = corners(car.x, car.y, car.th);
     if (cs.every(p => p[1] > S.leave.fy) && Math.abs(car.th) < 0.35 && car.x > S.leave.fx - 3) return {stars: moves <= 3 ? 3 : moves <= 5 ? 2 : 1, txt: `Դուրս եկար ${moves} շարժումով։`};
@@ -895,7 +1303,7 @@ function evaluate() {
     notes.unshift(`մայթեզրից ${Math.round(gap * 100)} սմ`);
     if (gap > 0.4) st--;
   }
-  const lim = scenKey === 'tight' ? 7 : 2;
+  const lim = S.key === 'tight' ? 8 : 2;
   if (moves > lim) { st--; notes.push(`${moves} շարժում`); }
   return {stars: Math.max(1, st), txt: notes.join(' · ')};
 }
@@ -1000,7 +1408,7 @@ function step(dt) {
       if (!best[scenKey] || ev.stars > best[scenKey]) { best[scenKey] = ev.stars; try { localStorage.setItem('park-best', JSON.stringify(best)); } catch (e) {} }
       renderChips();
       const next = SCEN[(SCEN.findIndex(s => s[0] === scenKey) + 1) % SCEN.length][0];
-      openMsg(scenKey === 'leave' ? 'Դուրս եկար' : 'Կայանված է', '★'.repeat(ev.stars) + '☆'.repeat(3 - ev.stars), `${ev.txt}${ev.txt ? ' · ' : ''}${sec} վրկ`, [['mn', '☰ Տեսակներ', 'ghost', openHome], ['ag', 'Կրկնել', 'ghost', () => load(scenKey)], ['nx', 'Հաջորդը', 'big', () => load(next)]]);
+      openMsg(S.doneTitle || (scenKey === 'leave' ? 'Դուրս եկար' : 'Կայանված է'), '★'.repeat(ev.stars) + '☆'.repeat(3 - ev.stars), `${ev.txt}${ev.txt ? ' · ' : ''}${sec} վրկ`, [['mn', '☰ Տեսակներ', 'ghost', openHome], ['ag', 'Կրկնել', 'ghost', () => load(scenKey)], ['nx', 'Հաջորդը', 'big', () => load(next)]]);
     }
   } else okTimer = 0;
 }
