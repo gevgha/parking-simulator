@@ -205,6 +205,18 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
   .wb button{min-width:30px;font-size:12px}
   #ctrl{gap:6px 6px}
 }
+/* whole bar ~30% smaller; text inside scaled back up so it stays readable */
+#ctrl{zoom:.72}
+#hint .t{font-size:22px}
+#hint .r{font-size:18px}
+#hint .n{font-size:18px}
+#dist h3{font-size:17px}
+#dist .rw{font-size:16px}
+#dl{grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+#dash span{font-size:14px}
+#dash b{font-size:19px}
+@media (min-width:701px) and (max-width:1000px){#hint .t{font-size:20px}}
+@media (max-width:700px){#hint .t{font-size:18px}#hint .r{font-size:16px}#dist .rw{font-size:16px}#dl{grid-template-columns:repeat(2,minmax(0,1fr))}#dash b{font-size:16px}#dash span{font-size:13px}}
 </style>
 <section id="ctrl">
   <div id="hint" class="box"><span class="n" id="hn">1</span><div><span class="t" id="ht">Բեռնվում է…</span><span class="r" id="hr"></span></div></div>
