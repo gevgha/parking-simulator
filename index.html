@@ -262,10 +262,10 @@ function makeScen(key) {
         {stop: true, t: 'Կանգնիր, երբ քո հետևի բամպերը հավասարվի ՆՐԱՆՑ հետևի բամպերին։', r: 'Կողմնորոշիչ․ աջ պատուհանից', ref: {src: 'eye', to: () => [[frb, -YL + 0.9]]}, done: c => c.v < 0.02 && Math.abs(c.x - stopX) < 0.5,
          warn: c => c.x > stopX + 0.6 ? 'Անցար։ Կանգնիր, արգելակը սեղմած ▲ (R) և մի քիչ ուղիղ հետ գնա։' : null},
         {t: 'Արգելակը սեղմած՝ ▲ (D → R)։ Ցուցիչը՝ աջ, նայիր ԱՋ ուսի վրայով։', done: c => c.gear === 'R'},
-        {t: 'Ղեկը մինչև վերջ ԱՋ և դանդաղ հետ։ Հետևը մտնում է ներս։', done: c => c.th > 0.55},
+        {t: 'Ղեկը մինչև վերջ ԱՋ և պահիր, դանդաղ հետ։ Հետևը մտնում է ներս։', done: c => c.th > 0.55},
         {t: 'Կանգնիր (~35–45°) և ուղղիր ղեկը։', r: 'Ձախ հայելում երևում է հետևի մեքենայի ամբողջ առջևը', ref: {src: 'lmir', to: () => rc}, done: c => Math.abs(c.d) < 0.05},
         {t: 'Ուղիղ հետ, մինչև քո առջևի բամպերն անցնի ՆՐԱՆՑ հետևի բամպերը։', r: 'Նայիր աջ-առաջ', ref: {src: 'eye', to: () => [[frb, -YL + 0.9]]}, done: c => P(c, 'frc')[0] < frb},
-        {t: 'Հիմա ղեկը մինչև վերջ ՁԱԽ և դանդաղ հետ։ Մեքենան ուղղվում է։', done: c => Math.abs(c.th) < 0.06},
+        {t: 'Հիմա ղեկը մինչև վերջ ՁԱԽ և պահիր, դանդաղ հետ։ Մեքենան ուղղվում է։', done: c => Math.abs(c.th) < 0.06},
         {t: key === 'tight' ? 'Ուղղվիր փոքր շարժումներով՝ առաջ (ղեկը ԱՋ), հետ (ղեկը ՁԱԽ)։ Վերջում ղեկն ուղիղ, P։' : 'Ղեկն ուղիղ, մի քիչ առաջ՝ մեջտեղ։ Մայթեզրից 20–30 սմ։ Կանգնիր և P։', r: 'Աջ հայելի․ մայթեզրը զուգահեռ է', done: () => false},
       ];
     } else {
@@ -273,7 +273,7 @@ function makeScen(key) {
       S.steps = [
         {t: 'Դուրս գալ նեղ տեղից։ Արգելակը սեղմած՝ ▼ (P → R), ուղիղ հետ՝ մինչև հետևի մեքենայից ~30 սմ։', done: c => c.gear === 'R' && c.x < -0.2},
         {t: 'Կանգնիր։ Արգելակը սեղմած՝ ▼ (R → D)։ Ցուցիչը՝ ձախ, նայիր ձախ ուսի վրայով։', done: c => c.gear === 'D'},
-        {t: 'Ղեկը մինչև վերջ ՁԱԽ և շատ դանդաղ առաջ։ Հետևիր ԱՋ առջևի անկյանը։', r: 'Աջ առջևի անկյունը և նրանց հետևի անկյունը', ref: {src: 'frc', to: () => [[frb, -YL + 0.9]]}, done: c => P(c, 'frc')[1] > -YL + 0.9 + 0.5},
+        {t: 'Ղեկը մինչև վերջ ՁԱԽ և պահիր, շատ դանդաղ առաջ։ Հետևիր ԱՋ առջևի անկյանը։', r: 'Աջ առջևի անկյունը և նրանց հետևի անկյունը', ref: {src: 'frc', to: () => [[frb, -YL + 0.9]]}, done: c => P(c, 'frc')[1] > -YL + 0.9 + 0.5},
         {t: 'Եթե շատ մոտ է՝ կանգնիր, ▲ (R), ղեկը ԱՋ, մի քիչ հետ, հետո ▼ (D) և նորից առաջ։', done: () => false},
       ];
     }
@@ -294,7 +294,7 @@ function makeScen(key) {
       {t: 'Արգելակը սեղմած՝ ▼ ▼ (D), հետո առաջ սլաքների ուղղությամբ՝ գծերի ծայրերից մոտ 3 մ հեռու։', done: c => c.x > X - 3},
       {t: 'Թեքիր, երբ քո տեղի ԱՌԱՋԻՆ գիծը ձախ հայելուց մոտ 1 մ առաջ լինի։', r: 'Կողմնորոշիչ․ ձախ հայելի', ref: {src: 'lmir', to: () => [first]}, done: c => c.d > 0.35,
        warn: c => c.x > X + 0.8 && c.d < 0.2 ? 'Անցար կողմնորոշիչը։ Կանգնիր, R, մի քիչ հետ։' : null},
-      {t: 'Ղեկը մինչև վերջ ՁԱԽ և պահիր (բաց թողնելիս ղեկն ինքն է ուղղվում), շատ դանդաղ ներս։', done: c => c.th > S60 - 0.1},
+      {t: 'Ղեկը մինչև վերջ ՁԱԽ և պահիր (բաց թողնելիս ղեկը վերադառնում է), շատ դանդաղ ներս։', done: c => c.th > S60 - 0.1},
       {t: 'Հավասարվեցիր գծերին․ ղեկն ուղիղ, դանդաղ մինչև վերջ (~30 սմ)։ Կանգնիր և P։', ref: {src: 'eye', to: () => [endx(-0.5, yb - 0.3), endx(0.5, yb - 0.3)]}, done: () => false},
     ];
   }
@@ -343,6 +343,11 @@ function drawCar(c, x, y, th, d, col, o = {}) {
     ell(c, 2.25, s * 0.98, 0.16, 0.11); c.fillStyle = shade(col, 0.8); c.fill();
     ell(c, 3.50, s * 0.66, 0.09, 0.17); c.fillStyle = '#fff7cc'; c.fill();
     rr(c, -0.90, s * 0.64 - 0.17, 0.10, 0.34, 0.04); c.fillStyle = '#d91414'; c.fill();
+  }
+  if (o.brake) for (const s of [-1, 1]) {
+    const bg = c.createRadialGradient(-0.9, s * 0.64, 0.05, -0.9, s * 0.64, 1.1); bg.addColorStop(0, 'rgba(255,40,30,.85)'); bg.addColorStop(1, 'rgba(255,0,0,0)');
+    c.fillStyle = bg; c.beginPath(); c.arc(-0.9, s * 0.64, 1.1, 0, 7); c.fill();
+    rr(c, -0.92, s * 0.64 - 0.19, 0.14, 0.38, 0.05); c.fillStyle = '#ff3b2f'; c.fill();
   }
   if (o.rev) for (const s of [-1, 1]) {
     const rg = c.createRadialGradient(-0.9, s * 0.45, 0.05, -0.9, s * 0.45, 0.9); rg.addColorStop(0, 'rgba(255,255,255,.55)'); rg.addColorStop(1, 'rgba(255,255,255,0)');
@@ -480,7 +485,7 @@ function load(k) {
 
 // ---------------------------------------------------------------- UI: chips, toggles
 $('scen').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) load(b.dataset.k); });
-const TOG = [['selfc', 'Ղեկն ինքն է ուղղվում'], ['tracks', 'Անիվների հետքեր'], ['hints', 'Հուշումներ'], ['mirrors', 'Հայելիներ'], ['ideal', 'Իդեալական ուղի']];
+const TOG = [['selfc', 'Ղեկը բաց թողնելիս վերադառնում է'], ['tracks', 'Անիվների հետքեր'], ['hints', 'Հուշումներ'], ['mirrors', 'Հայելիներ'], ['ideal', 'Իդեալական ուղի']];
 function renderTog() { $('tog').innerHTML = TOG.map(([k, n]) => `<button class="chip" data-o="${k}" aria-pressed="${opt[k]}">${n}</button>`).join(''); $('mir').style.display = opt.mirrors ? 'flex' : 'none'; $('hint').style.display = opt.hints || demo ? 'flex' : 'none'; }
 $('tog').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (!b) return; opt[b.dataset.o] = !opt[b.dataset.o]; renderTog(); });
 $('reset').onclick = () => load(scenKey);
@@ -630,11 +635,10 @@ function step(dt) {
   const kl = keys.ArrowLeft ? 1 : 0, kr = keys.ArrowRight ? 1 : 0, h = (kl - kr) || wHold;
   if (h) { wheelTurns = Math.max(-1.5, Math.min(1.5, wheelTurns + h * 1.3 * dt)); centring = false; }
   if (centring) { const s = Math.sign(wheelTurns), m = Math.max(0, Math.abs(wheelTurns) - 2.5 * dt); wheelTurns = s * m; if (m === 0) centring = false; }
-  // self-centring: a released wheel straightens while the car rolls (strongly forward, weakly in reverse)
-  if (opt.selfc && !h && !drag && !centring && car.v > 0.01 && car.gear !== 'P') {
-    const fwd = car.gear === 'D', k = fwd ? 0.75 : 0.12;     // turns per metre travelled
-    let m = Math.abs(wheelTurns) - k * car.v * dt * (0.8 + 0.2 * Math.abs(wheelTurns) / 1.5);
-    if (fwd && m < 0.06) m = 0;                               // settles into the straight-ahead position
+  // released wheel springs back to the centre (about 0.7 s from full lock)
+  if (opt.selfc && !h && !drag && !centring && wheelTurns !== 0) {
+    let m = Math.abs(wheelTurns) - 2.2 * dt;
+    if (m < 0.02) m = 0;
     wheelTurns = Math.sign(wheelTurns) * Math.max(0, m);
   }
   car.d = wheelTurns / 1.5 * DMAX;
@@ -734,7 +738,7 @@ function draw(now) {
     ctx.fillStyle = '#7ff0a2'; ctx.textAlign = 'center'; ctx.fillText(lab, sx, yy + fs * 0.25);
     ctx.restore();
   }
-  drawCar(ctx, car.x, car.y, car.th, car.d, ME, {me: true, rev: car.gear === 'R' && car.v > 0.01});
+  drawCar(ctx, car.x, car.y, car.th, car.d, ME, {me: true, rev: car.gear === 'R', brake: !demo && braking()});
   // reference marker
   const st = S.steps && !demo && opt.hints ? S.steps[Math.min(stepI, S.steps.length - 1)] : null;
   if (st && st.ref) {
@@ -756,6 +760,8 @@ function draw(now) {
     if (opt.mirrors && (!draw.m || now - draw.m > 60)) { draw.m = now; render3d($('ml'), S, car, 1); render3d($('mr'), S, car, -1); }
   }
   drawWheel(wheelTurns);
+  const bOn = !demo && braking(), gOn = !demo && !bOn && (gas || !!keys.ArrowUp);
+  $('brake').classList.toggle('on', bOn); $('gas').classList.toggle('on', gOn);
 }
 
 renderTog(); load('perp'); requestAnimationFrame(frame);
