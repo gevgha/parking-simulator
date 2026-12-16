@@ -611,7 +611,14 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => { keys[e.key] = false; });
 
 // ---------------------------------------------------------------- hints / messages
+let movedInStep = false;
+function alignStep() {           // the step whose green line is shown: this one, or the next one while driving up to it
+  if (!S.steps) return null;
+  const cur = S.steps[Math.min(stepI, S.steps.length - 1)], nx = S.steps[stepI + 1];
+  return cur.align ? cur : nx && nx.align ? nx : null;
+}
 function showStep() {
+  movedInStep = false;
   if (demo || !S.steps) return;
   const st = S.steps[Math.min(stepI, S.steps.length - 1)];
   $('hn').textContent = `${Math.min(stepI + 1, S.steps.length)}/${S.steps.length}`;
@@ -723,22 +730,21 @@ function step(dt) {
     if (w && opt.hints) { $('ht').textContent = w; $('hint').classList.add('warn'); }
     else if (st.done(car)) { stepI++; showStep(); }
     else if ($('hint').classList.contains('warn')) showStep();
-    const cur = S.steps[Math.min(stepI, S.steps.length - 1)], id = cur.ideal;
+    const cur = S.steps[Math.min(stepI, S.steps.length - 1)], tg = alignStep();
+    if (car.v > 0.1) movedInStep = true;
+    const stopped = car.v < 0.02 && movedInStep;
     let near = false, info = cur.r || '';
-    if (id && cur.align) {
-      const ip = {x: id[0], y: id[1], th: id[2]}, g = P(ip, cur.align.part), u = [Math.cos(id[2]), Math.sin(id[2])], sg = id[4] === -1 ? -1 : 1;
-      const p = P(car, cur.align.part), prog = ((p[0] - g[0]) * u[0] + (p[1] - g[1]) * u[1]) * sg;
-      near = Math.abs(prog) < 0.15;
-      info = near ? '✓ Հավասարվեց՝ հիմա կատարիր այս քայլը' : prog < 0 ? `Մնաց ${(-prog).toFixed(1)} մ` : `Անցար ${prog.toFixed(1)} մ`;
-    } else if (id && Math.abs(angDiff(id[2], S.start[2])) < 0.09) {
-      const u = [Math.cos(id[2]), Math.sin(id[2])], sg = id[4] === -1 ? -1 : 1;
-      const prog = ((car.x - id[0]) * u[0] + (car.y - id[1]) * u[1]) * sg;
-      near = Math.abs(prog) < 0.3 && Math.abs(car.y - id[1]) < 0.6;
-      info = near ? '✓ Ճիշտ դիրքն է՝ հիմա կատարիր այս քայլը' : prog < 0 ? `Մնաց ${(-prog).toFixed(1)} մ` : `Անցար ${prog.toFixed(1)} մ`;
-    } else if (id) {
-      const da = Math.abs(angDiff(car.th, id[2])) * 180 / Math.PI;
-      near = Math.hypot(car.x - id[0], car.y - id[1]) < 0.4 && da < 5;
-      info = near ? '✓ Ճիշտ դիրքն է՝ հիմա կատարիր այս քայլը' : (cur.r ? cur.r + ' · ' : '') + `թեքությունը՝ ${Math.round(Math.abs(angDiff(car.th, S.start[2])) * 180 / Math.PI)}°, պետք է՝ ${Math.round(Math.abs(angDiff(id[2], S.start[2])) * 180 / Math.PI)}°`;
+    if (tg && tg.ideal) {
+      const id = tg.ideal, ip = {x: id[0], y: id[1], th: id[2]}, g = P(ip, tg.align.part), u = [Math.cos(id[2]), Math.sin(id[2])], sg = id[4] === -1 ? -1 : 1;
+      const p = P(car, tg.align.part), prog = ((p[0] - g[0]) * u[0] + (p[1] - g[1]) * u[1]) * sg;
+      if (stopped) {
+        near = Math.abs(prog) < 0.15;
+        info = near ? '✓ Ճիշտ տեղում ես՝ հիմա կատարիր այս քայլը' : prog < 0 ? `Կանգնեցիր շուտ՝ մնաց ${(-prog).toFixed(1)} մ` : `Անցար ${prog.toFixed(1)} մ`;
+      }
+    } else if (cur.ideal && stopped && Math.abs(angDiff(cur.ideal[2], S.start[2])) > 0.09) {
+      const now_ = Math.round(Math.abs(angDiff(car.th, S.start[2])) * 180 / Math.PI), need = Math.round(Math.abs(angDiff(cur.ideal[2], S.start[2])) * 180 / Math.PI);
+      near = Math.abs(now_ - need) <= 5;
+      info = near ? `✓ ${now_}° — ճիշտ անկյուն է` : `Անկյունը՝ ${now_}°, պետք է՝ մոտ ${need}°`;
     }
     $('hint').classList.toggle('good', near);
     if (!$('hint').classList.contains('warn') && $('hr').textContent !== info) $('hr').textContent = info;
@@ -861,35 +867,23 @@ function draw(now) {
   for (const c of S.cars) drawCar(ctx, c[0], c[1], c[2], 0, c[3]);
   const cs_ = S.steps && !demo && opt.hints ? S.steps[Math.min(stepI, S.steps.length - 1)] : null;
   const labels = [];
-  if (cs_ && cs_.ideal) {
-    const id = cs_.ideal, pul = 0.5 + 0.5 * Math.sin(now / 250), good = $('hint').classList.contains('good');
-    // faint outline of where the car should be
-    ctx.save(); ctx.translate(id[0], id[1]); ctx.rotate(id[2]);
-    rr(ctx, -ROH, -HW, LB, 2 * HW, 0.42);
-    ctx.fillStyle = 'rgba(47,191,91,.10)'; ctx.fill();
-    ctx.setLineDash([0.25, 0.2]); ctx.lineWidth = 0.05; ctx.strokeStyle = 'rgba(47,191,91,.8)'; ctx.stroke(); ctx.setLineDash([]);
-    ctx.restore();
-    if (cs_.align) {
-      const ip = {x: id[0], y: id[1], th: id[2]}, g = P(ip, cs_.align.part), n = [-Math.sin(id[2]), Math.cos(id[2])];
-      const a1 = [g[0] - n[0] * 2.2, g[1] - n[1] * 2.2], a2 = [g[0] + n[0] * 2.2, g[1] + n[1] * 2.2];
-      // the gate: where the car part must arrive
-      ctx.beginPath(); ctx.moveTo(...a1); ctx.lineTo(...a2); ctx.lineWidth = 0.16; ctx.strokeStyle = good ? '#7ff0a2' : '#2fbf5b'; ctx.stroke();
-      for (const e of [a1, a2]) { ctx.beginPath(); ctx.arc(e[0], e[1], 0.16, 0, 7); ctx.fillStyle = '#2fbf5b'; ctx.fill(); }
-      ctx.beginPath(); ctx.arc(g[0], g[1], 0.22 + 0.06 * pul, 0, 7); ctx.lineWidth = 0.07; ctx.strokeStyle = '#2fbf5b'; ctx.stroke();
-      // the part of her car that must reach it
-      const p = P(car, cs_.align.part);
-      ctx.beginPath(); ctx.moveTo(...p); ctx.lineTo(g[0] + (p[0] - g[0]) * 0, g[1] + (p[1] - g[1]) * 0); ctx.setLineDash([0.2, 0.15]); ctx.lineWidth = 0.05; ctx.strokeStyle = 'rgba(255,204,38,.9)'; ctx.stroke(); ctx.setLineDash([]);
-      ctx.beginPath(); ctx.arc(p[0], p[1], 0.2 + 0.05 * pul, 0, 7); ctx.fillStyle = good ? '#7ff0a2' : '#ffcc26'; ctx.fill();
-      ctx.lineWidth = 0.05; ctx.strokeStyle = '#111'; ctx.stroke();
-      labels.push([a2, cs_.align.tn, '#7ff0a2'], [p, cs_.align.pn, '#ffcc26']);
-    } else {
-      labels.push([lp(id[0], id[1], id[2], 1.35, 0), 'Իդեալական դիրք', '#7ff0a2']);
-    }
+  const tg_ = cs_ ? alignStep() : null;
+  if (tg_ && tg_.ideal) {
+    const id = tg_.ideal, pul = 0.5 + 0.5 * Math.sin(now / 250), good = $('hint').classList.contains('good');
+    const ip = {x: id[0], y: id[1], th: id[2]}, g = P(ip, tg_.align.part), n = [-Math.sin(id[2]), Math.cos(id[2])];
+    const a1 = [g[0] - n[0] * 2.2, g[1] - n[1] * 2.2], a2 = [g[0] + n[0] * 2.2, g[1] + n[1] * 2.2];
+    ctx.beginPath(); ctx.moveTo(...a1); ctx.lineTo(...a2); ctx.lineWidth = 0.16; ctx.strokeStyle = good ? '#7ff0a2' : '#2fbf5b'; ctx.stroke();
+    for (const e of [a1, a2]) { ctx.beginPath(); ctx.arc(e[0], e[1], 0.16, 0, 7); ctx.fillStyle = '#2fbf5b'; ctx.fill(); }
+    ctx.beginPath(); ctx.arc(g[0], g[1], 0.22 + 0.06 * pul, 0, 7); ctx.lineWidth = 0.07; ctx.strokeStyle = '#2fbf5b'; ctx.stroke();
+    const p = P(car, tg_.align.part);
+    ctx.beginPath(); ctx.arc(p[0], p[1], 0.2 + 0.05 * pul, 0, 7); ctx.fillStyle = good ? '#7ff0a2' : '#ffcc26'; ctx.fill();
+    ctx.lineWidth = 0.05; ctx.strokeStyle = '#111'; ctx.stroke();
+    labels.push([a2, tg_.align.tn, '#7ff0a2'], [p, tg_.align.pn, '#ffcc26']);
   }
   drawCar(ctx, car.x, car.y, car.th, car.d, ME, {me: true, rev: car.gear === 'R', brake: !demo && braking()});
   if (opt.dist) {
     sens = sensors();
-    if (cfg.lines) for (const z of Object.keys(ZN)) {
+    if (cfg.lines && car.v < 0.02 && !demo) for (const z of Object.keys(ZN)) {
       if (!cfg[z] || !sens[z] || sens[z][0] > 3) continue;
       const [d, pa, pb] = sens[z], col = zcol(d);
       ctx.beginPath(); ctx.moveTo(...pa); ctx.lineTo(...pb); ctx.strokeStyle = col; ctx.lineWidth = 0.06; ctx.stroke();
