@@ -497,7 +497,7 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add(
 
 // gears: a real automatic lever, P → R → D going down, only with the brake held and the car stopped
 const ORDER = ['P', 'R', 'D'];
-function braking() { return brake || keys[' ']; }
+function braking() { return !!(brake || keys[' ']); }
 function shift(dir) {
   if (demo || crashed || finished) return;
   if (!braking()) { toast('Փոխանցումը փոխելու համար սեղմած պահիր արգելակը (Space)'); return; }
