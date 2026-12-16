@@ -25,14 +25,40 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 .chips{display:flex;gap:6px;flex:none}
 .chip{flex:none;background:#123a94;border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:40px;white-space:nowrap;font-size:15px}
 .chip[aria-pressed=true]{background:var(--acc);color:#111;border-color:var(--acc);font-weight:600}
-.chip .st{color:var(--acc);margin-left:4px;font-size:13px}
+.chip .st,header h1 .st{color:var(--acc);margin-left:4px;font-size:14px}
 .chip[aria-pressed=true] .st{color:#7a4b00}
 .sp{flex:1}
+#home{position:fixed;inset:0;z-index:50;overflow-y:auto;background:radial-gradient(circle at 30% 0%,#1d4fc2 0,#0b2b73 45%,#061a4a 100%);display:none}
+#home.on{display:block}
+#home .in{max-width:1100px;margin:0 auto;padding:28px 18px 40px}
+#home h2{margin:0;font-size:clamp(26px,4.5vw,40px);font-weight:800;color:#fff}
+#home .sub{margin:6px 0 22px;color:var(--soft);font-size:16px}
+#home .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+.card2{position:relative;display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:8px;padding:14px;border-radius:18px;background:#0e2f80;border:2px solid #2a56b8;color:#fff;cursor:pointer;transition:transform .12s,border-color .12s,box-shadow .12s;font:inherit}
+.card2:hover,.card2:focus-visible{transform:translateY(-3px);border-color:var(--acc);box-shadow:0 10px 24px rgba(0,0,0,.35);outline:none}
+.card2 .ic{background:#3d4048;border-radius:12px;aspect-ratio:16/10;display:grid;place-items:center;overflow:hidden}
+.card2 .ic svg{width:100%;height:100%}
+.card2 .nm{font-size:20px;font-weight:800}
+.card2 .ds{font-size:14px;color:var(--soft);line-height:1.35;flex:1}
+.card2 .ft{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--soft)}
+.card2 .sr{font-size:22px;letter-spacing:2px;color:var(--acc);font-family:system-ui,sans-serif}
+.card2 .sr i{font-style:normal;color:#3f5a9c}
+.card2 .lv b{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3f5a9c;margin-left:3px}
+.card2 .lv b.on{background:#ff8c33}
+.card2.soon{opacity:.55;cursor:default}
+@media (max-width:520px){#home .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card2{padding:10px;gap:6px}.card2 .nm{font-size:16px}.card2 .ds{font-size:12px}.card2 .sr{font-size:17px}}
+.card2.soon:hover{transform:none;border-color:#2a56b8;box-shadow:none}
+.card2 .tag{position:absolute;top:10px;right:10px;background:#ff8c33;color:#111;font-weight:800;font-size:12px;border-radius:999px;padding:2px 8px}
 </style>
+<div id="home" class="on" role="dialog" aria-label="Ընտրիր կայանման տեսակը"><div class="in">
+  <h2>Կայանման սիմուլյատոր</h2>
+  <p class="sub">Ընտրիր կայանման տեսակը։ Աստղերը ցույց են տալիս քո լավագույն արդյունքը։</p>
+  <div class="grid" id="hgrid"></div>
+</div></div>
 <div id="app">
 <header>
-  <h1>Կայանման սիմուլյատոր</h1>
-  <div class="chips" id="scen"></div>
+  <button class="chip" id="menu" aria-label="Կայանման տեսակները">☰ Տեսակներ</button>
+  <h1 id="curT">Կայանման սիմուլյատոր</h1>
   <span class="sp"></span>
   <button class="chip" id="demo">▶ Դիտել օրինակը</button>
   <button class="chip" id="reset">↺ Նորից</button>
@@ -166,7 +192,7 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
   header{padding:6px 8px;gap:6px;flex-wrap:wrap;overflow:visible}
   .chips{order:3;width:100%;overflow-x:auto;padding-bottom:2px}
   header .sp{display:none}
-  header h1{display:none}
+  header h1{font-size:15px}
   #ctrl{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"hint hint hint" "dist dist dist" "mir mir mir" "dash dash dash" "wheel gears ped" "wb gears ped" "tog tog tog";gap:6px 8px;padding:8px}
   #wheelbox{display:contents}
   #dash{grid-area:dash}
@@ -585,11 +611,32 @@ let cfg = {...CFG0};
 try { cfg = {...CFG0, ...JSON.parse(localStorage.getItem('park-cfg') || '{}')}; } catch (e) {}
 let best = {};
 try { best = JSON.parse(localStorage.getItem('park-best') || '{}'); } catch (e) { best = {}; }
-const SCEN = [['perp', 'Ուղղահայաց'], ['par', 'Զուգահեռ'], ['angle', 'Անկյունային'], ['tight', 'Նեղ տեղ'], ['leave', 'Դուրս գալ']];
+// the list of parking types: add a new entry here (and a makeScen branch) to get a new card on the start page
+const SCEN = [
+  ['perp', 'Ուղղահայաց', 'Հետընթացով մտնել երկու մեքենայի միջև՝ 90° տեղ։', 1],
+  ['par', 'Զուգահեռ', 'Գրպան՝ մայթեզրի երկայնքով, երկու մեքենայի միջև։', 2],
+  ['angle', 'Անկյունային', 'Առջևով մտնել թեք (60°) տեղ։', 1],
+  ['tight', 'Նեղ տեղ', 'Զուգահեռ կայանում շատ փոքր տեղում՝ մի քանի շարժումով։', 3],
+  ['leave', 'Դուրս գալ', 'Դուրս գալ նեղ գրպանից՝ առանց դիպչելու։', 2],
+];
+const SCEN_ICO = {"perp": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#4a4d55\"/><g stroke=\"#f7f7f2\" stroke-width=\"2\"><line x1=\"14\" y1=\"4\" x2=\"14\" y2=\"46\"/><line x1=\"40\" y1=\"4\" x2=\"40\" y2=\"46\"/><line x1=\"66\" y1=\"4\" x2=\"66\" y2=\"46\"/><line x1=\"92\" y1=\"4\" x2=\"92\" y2=\"46\"/><line x1=\"118\" y1=\"4\" x2=\"118\" y2=\"46\"/><line x1=\"144\" y1=\"4\" x2=\"144\" y2=\"46\"/></g><rect x=\"18\" y=\"8\" width=\"18\" height=\"34\" rx=\"4\" fill=\"#ffcc26\"/><rect x=\"96\" y=\"8\" width=\"18\" height=\"34\" rx=\"4\" fill=\"#e5403f\"/><rect x=\"122\" y=\"8\" width=\"18\" height=\"34\" rx=\"4\" fill=\"#3f7de0\"/><path d=\"M128 78 C 90 78, 66 72, 66 40\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M59 46 L66 34 L73 46\" fill=\"#7ff0a2\"/><rect x=\"118\" y=\"68\" width=\"34\" height=\"18\" rx=\"4\" fill=\"#f7f7fa\"/><rect x=\"122\" y=\"71\" width=\"7\" height=\"12\" rx=\"2\" fill=\"#8bb4e8\"/>", "par": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#4a4d55\"/><rect x=\"0\" y=\"78\" width=\"160\" height=\"22\" fill=\"#b9b6ac\"/><line x1=\"0\" y1=\"78\" x2=\"160\" y2=\"78\" stroke=\"#ddd\" stroke-width=\"3\"/><rect x=\"6\" y=\"56\" width=\"40\" height=\"18\" rx=\"4\" fill=\"#3f7de0\"/><rect x=\"112\" y=\"56\" width=\"42\" height=\"18\" rx=\"4\" fill=\"#ffcc26\"/><path d=\"M120 34 C 90 34, 86 64, 58 66\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M62 59 L50 66 L62 72\" fill=\"#7ff0a2\"/><rect x=\"110\" y=\"24\" width=\"40\" height=\"18\" rx=\"4\" fill=\"#f7f7fa\"/><rect x=\"141\" y=\"27\" width=\"6\" height=\"12\" rx=\"2\" fill=\"#8bb4e8\"/>", "angle": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#4a4d55\"/><g stroke=\"#f7f7f2\" stroke-width=\"2\"><line x1=\"0\" y1=\"48\" x2=\"22\" y2=\"4\"/><line x1=\"28\" y1=\"48\" x2=\"50\" y2=\"4\"/><line x1=\"56\" y1=\"48\" x2=\"78\" y2=\"4\"/><line x1=\"84\" y1=\"48\" x2=\"106\" y2=\"4\"/><line x1=\"112\" y1=\"48\" x2=\"134\" y2=\"4\"/><line x1=\"140\" y1=\"48\" x2=\"162\" y2=\"4\"/><line x1=\"168\" y1=\"48\" x2=\"190\" y2=\"4\"/></g><g transform=\"rotate(-63 30 26)\"><rect x=\"12\" y=\"17\" width=\"36\" height=\"17\" rx=\"4\" fill=\"#ff8c33\"/></g><g transform=\"rotate(-63 114 26)\"><rect x=\"96\" y=\"17\" width=\"36\" height=\"17\" rx=\"4\" fill=\"#2fbf5b\"/></g><path d=\"M30 80 C 60 80, 72 72, 80 34\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M73 38 L82 26 L87 41\" fill=\"#7ff0a2\"/><rect x=\"4\" y=\"72\" width=\"34\" height=\"17\" rx=\"4\" fill=\"#f7f7fa\"/><rect x=\"29\" y=\"75\" width=\"6\" height=\"11\" rx=\"2\" fill=\"#8bb4e8\"/><g fill=\"#fff\" opacity=\".7\"><path d=\"M100 86h24l-6-5M124 86l-6 5\"/></g>", "tight": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#4a4d55\"/><rect x=\"0\" y=\"78\" width=\"160\" height=\"22\" fill=\"#b9b6ac\"/><line x1=\"0\" y1=\"78\" x2=\"160\" y2=\"78\" stroke=\"#ddd\" stroke-width=\"3\"/><rect x=\"4\" y=\"56\" width=\"42\" height=\"18\" rx=\"4\" fill=\"#3f7de0\"/><rect x=\"114\" y=\"56\" width=\"42\" height=\"18\" rx=\"4\" fill=\"#e5403f\"/><rect x=\"58\" y=\"54\" width=\"44\" height=\"18\" rx=\"4\" fill=\"#f7f7fa\" transform=\"rotate(-8 80 63)\"/><path d=\"M62 40 h36 M92 34 l7 6 l-7 6 M68 34 l-7 6 l7 6\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\"/><text x=\"80\" y=\"24\" text-anchor=\"middle\" font-size=\"14\" font-weight=\"800\" fill=\"#ffcc26\">↔ 70 սմ</text>", "leave": "<rect x=\"0\" y=\"0\" width=\"160\" height=\"100\" fill=\"#4a4d55\"/><rect x=\"0\" y=\"78\" width=\"160\" height=\"22\" fill=\"#b9b6ac\"/><line x1=\"0\" y1=\"78\" x2=\"160\" y2=\"78\" stroke=\"#ddd\" stroke-width=\"3\"/><rect x=\"4\" y=\"56\" width=\"40\" height=\"18\" rx=\"4\" fill=\"#ffcc26\"/><rect x=\"114\" y=\"56\" width=\"42\" height=\"18\" rx=\"4\" fill=\"#3f7de0\"/><rect x=\"58\" y=\"56\" width=\"42\" height=\"18\" rx=\"4\" fill=\"#f7f7fa\"/><rect x=\"91\" y=\"59\" width=\"6\" height=\"12\" rx=\"2\" fill=\"#8bb4e8\"/><path d=\"M98 56 C 116 40, 120 26, 150 24\" fill=\"none\" stroke=\"#7ff0a2\" stroke-width=\"3\" stroke-dasharray=\"6 4\"/><path d=\"M144 17 L156 24 L144 31\" fill=\"#7ff0a2\"/>"};
+function renderHome() {
+  $('hgrid').innerHTML = SCEN.map(([k, n, d, lv]) => {
+    const b = best[k] || 0;
+    return `<button class="card2" data-k="${k}"><span class="ic"><svg viewBox="0 0 160 100" aria-hidden="true">${SCEN_ICO[k] || ''}</svg></span>
+      <span class="nm">${n}</span><span class="ds">${d}</span>
+      <span class="ft"><span class="lv" title="Բարդություն">Բարդ.${[1, 2, 3].map(i => `<b class="${i <= lv ? 'on' : ''}"></b>`).join('')}</span>
+      <span class="sr" aria-label="${b} աստղ 3-ից">${'★'.repeat(b)}<i>${'★'.repeat(3 - b)}</i></span></span></button>`;
+  }).join('');
+}
+function openHome() { demo = null; renderHome(); closeMsg(); $('home').classList.add('on'); }
+$('hgrid').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; $('home').classList.remove('on'); load(b.dataset.k); });
+$('menu').onclick = openHome;
 
 function stars(k) { return best[k] ? '★'.repeat(best[k]) : ''; }
 function renderChips() {
-  $('scen').innerHTML = SCEN.map(([k, n]) => `<button class="chip" data-k="${k}" aria-pressed="${k === scenKey}">${n}<span class="st">${stars(k)}</span></button>`).join('');
+  const s = SCEN.find(x => x[0] === scenKey);
+  $('curT').innerHTML = s ? `${s[1]} <span class="st">${stars(scenKey)}</span>` : '';
 }
 function load(k) {
   scenKey = k; S = makeScen(k);
@@ -600,7 +647,6 @@ function load(k) {
 }
 
 // ---------------------------------------------------------------- UI: chips, toggles
-$('scen').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) load(b.dataset.k); });
 const TOG = [['dist', 'Սենսորներ', 'Հեռավորությունները մեքենաներից'], ['selfc', 'Ղեկի վերադարձ', 'Ղեկը բաց թողնելիս վերադառնում է կենտրոն'], ['tracks', 'Հետքեր', 'Անիվների հետքեր'], ['hints', 'Հուշումներ', 'Քայլ առ քայլ հուշումներ'], ['mirrors', 'Հայելիներ', 'Հայելիների տեսքը'], ['ideal', 'Ուղի', 'Իդեալական ուղին քարտեզի վրա']];
 const ICO = {"dist": "<path d=\"M4 18a10 10 0 0 1 0-12M8 15a5 5 0 0 1 0-6\"/><path d=\"M20 18a10 10 0 0 0 0-12M16 15a5 5 0 0 0 0-6\"/><circle cx=\"12\" cy=\"12\" r=\"1.6\" fill=\"currentColor\"/>", "selfc": "<circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"2.2\"/><path d=\"M4 12h5.8M14.2 12H20M12 14.2V20\"/><path d=\"M18.5 3.5l1.8 2.6-3 .6\"/>", "tracks": "<path d=\"M7 21c0-6 1-12 3-18M14 21c0-6 1-12 3-18\" stroke-dasharray=\"2.6 2.2\"/>", "hints": "<path d=\"M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z\"/>", "mirrors": "<rect x=\"3\" y=\"7\" width=\"18\" height=\"10\" rx=\"4\"/><path d=\"M7 14l4-4\"/>", "ideal": "<path d=\"M4 20c4 0 4-6 8-8s4-8 8-8\" stroke-dasharray=\"3 2.4\"/><circle cx=\"4\" cy=\"20\" r=\"1.6\" fill=\"currentColor\"/>"};
 function renderTog() { $('tog').innerHTML = TOG.map(([k, n, tip]) => `<button class="ib" data-o="${k}" aria-pressed="${opt[k]}" title="${tip}" aria-label="${tip}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg></button>`).join(''); ['fl', 'fr'].forEach(i => $(i).style.display = opt.mirrors ? '' : 'none'); $('dist').style.display = opt.dist ? '' : 'none'; $('hint').style.display = opt.hints || demo ? 'flex' : 'none'; }
@@ -864,7 +910,7 @@ function step(dt) {
       if (!best[scenKey] || ev.stars > best[scenKey]) { best[scenKey] = ev.stars; try { localStorage.setItem('park-best', JSON.stringify(best)); } catch (e) {} }
       renderChips();
       const next = SCEN[(SCEN.findIndex(s => s[0] === scenKey) + 1) % SCEN.length][0];
-      openMsg(scenKey === 'leave' ? 'Դուրս եկար' : 'Կայանված է', '★'.repeat(ev.stars) + '☆'.repeat(3 - ev.stars), `${ev.txt}${ev.txt ? ' · ' : ''}${sec} վրկ`, [['ag', 'Կրկնել', 'ghost', () => load(scenKey)], ['nx', 'Հաջորդը', 'big', () => load(next)]]);
+      openMsg(scenKey === 'leave' ? 'Դուրս եկար' : 'Կայանված է', '★'.repeat(ev.stars) + '☆'.repeat(3 - ev.stars), `${ev.txt}${ev.txt ? ' · ' : ''}${sec} վրկ`, [['mn', '☰ Տեսակներ', 'ghost', openHome], ['ag', 'Կրկնել', 'ghost', () => load(scenKey)], ['nx', 'Հաջորդը', 'big', () => load(next)]]);
     }
   } else okTimer = 0;
 }
@@ -1048,7 +1094,7 @@ function draw(now) {
   $('brake').classList.toggle('on', bOn); $('gas').classList.toggle('on', gOn);
 }
 
-renderTog(); load('perp'); requestAnimationFrame(frame);
+renderTog(); load('perp'); renderHome(); requestAnimationFrame(frame);
 }
 </script>
 </body>
