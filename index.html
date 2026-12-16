@@ -69,6 +69,24 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 #toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:8px 14px;font-size:15px;display:none;white-space:nowrap}
 #toast.on{display:block}
 #zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
+#dist{position:absolute;left:12px;bottom:12px;padding:8px 10px 10px;min-width:170px}
+#dist h3{margin:0 0 6px;font-size:13px;color:var(--acc);font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#dist h3 button{background:#123a94;border:1px solid var(--line);border-radius:8px;min-width:36px;min-height:32px;font-size:16px}
+#dist .rw{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:14px;padding:2px 0}
+#dist .bar{height:8px;border-radius:4px;background:#0a2160;overflow:hidden}
+#dist .bar i{display:block;height:100%;border-radius:4px}
+#dist b{font-weight:800;min-width:56px;text-align:right}
+#cfg{position:absolute;inset:0;display:none;place-items:center;background:rgba(5,12,35,.45)}
+#cfg.on{display:grid}
+#cfg .card{padding:16px 18px;width:min(380px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto}
+#cfg h2{margin:0 0 10px;font-size:20px}
+#cfg fieldset{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;padding:8px 10px}
+#cfg legend{color:var(--acc);font-size:14px;padding:0 4px}
+#cfg label{display:flex;align-items:center;gap:8px;min-height:36px;font-size:15px}
+#cfg input[type=checkbox]{width:20px;height:20px;accent-color:#ffcc26}
+#cfg input[type=range]{flex:1;accent-color:#ffcc26}
+#cfg output{min-width:56px;text-align:right;font-weight:700}
+@media (max-width:700px){#dist{min-width:140px;padding:6px 8px}#dist .rw{font-size:12px}}
 #zoom button{width:44px;height:44px;border-radius:10px;font-size:22px;font-weight:800}
 </style>
 <div id="stage">
@@ -80,6 +98,23 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
     <span>Ղեկ</span><b id="hw">ուղիղ</b>
     <span>Շարժումներ</span><b id="hm">0</b>
   </div>
+  <div id="dist" class="box"><h3>Հեռավորություններ <button id="cfgb" aria-label="Կարգավորումներ">⚙</button></h3><div id="dl"></div></div>
+  <div id="cfg"><div class="card box">
+    <h2>Հեռավորությունների կարգավորումներ</h2>
+    <fieldset><legend>Ցույց տալ</legend>
+      <label><input type="checkbox" id="c-front"> Առջև</label>
+      <label><input type="checkbox" id="c-rear"> Հետև</label>
+      <label><input type="checkbox" id="c-left"> Ձախ</label>
+      <label><input type="checkbox" id="c-right"> Աջ</label>
+      <label><input type="checkbox" id="c-lines"> Գծեր քարտեզի վրա</label>
+      <label><input type="checkbox" id="c-beep"> Սենսորի ձայն (պի՜պ)</label>
+    </fieldset>
+    <fieldset><legend>Սահմաններ</legend>
+      <label>Զգուշացում (դեղին) <input type="range" id="c-warn" min="0.3" max="2" step="0.1"><output id="o-warn"></output></label>
+      <label>Վտանգ (կարմիր) <input type="range" id="c-danger" min="0.1" max="0.8" step="0.05"><output id="o-danger"></output></label>
+    </fieldset>
+    <div class="row" style="display:flex;gap:10px;justify-content:flex-end"><button class="ghost" id="c-reset">Սկզբնական</button><button class="big" id="c-ok">Պատրաստ է</button></div>
+  </div></div>
   <div id="zoom"><button class="box" id="zin" aria-label="Մոտեցնել">+</button><button class="box" id="zout" aria-label="Հեռացնել">−</button></div>
   <div id="toast" class="box"></div>
   <div id="msg"><div class="card box"><h2 id="mh"></h2><div class="stars" id="ms"></div><p id="mp"></p><div class="row" id="mb"></div></div></div>
@@ -474,9 +509,12 @@ function render3d(cnv, S, car, side) {
 // ---------------------------------------------------------------- state
 const DPR = Math.min(2, window.devicePixelRatio || 1);
 let S = null, car = null, scenKey = 'perp', zoom = 44, camPos = [0, 0], tracks = [], hist = [], stepI = 0;
-const opt = {tracks: true, hints: true, mirrors: true, ideal: false, selfc: true};
+const opt = {tracks: true, hints: true, mirrors: true, ideal: false, selfc: true, dist: true};
 const keys = {};
 let lastDir = 0, gas = false, brake = false, wheelTurns = 0, crashed = false, finished = false, demo = null, lastGear = 'P', moves = 0, t0 = 0, okTimer = 0;
+const CFG0 = {front: true, rear: true, left: true, right: true, lines: true, beep: false, warn: 0.8, danger: 0.3};
+let cfg = {...CFG0};
+try { cfg = {...CFG0, ...JSON.parse(localStorage.getItem('park-cfg') || '{}')}; } catch (e) {}
 let best = {};
 try { best = JSON.parse(localStorage.getItem('park-best') || '{}'); } catch (e) { best = {}; }
 const SCEN = [['perp', 'Ուղղահայաց'], ['par', 'Զուգահեռ'], ['angle', 'Անկյունային'], ['tight', 'Նեղ տեղ'], ['leave', 'Դուրս գալ']];
@@ -495,8 +533,8 @@ function load(k) {
 
 // ---------------------------------------------------------------- UI: chips, toggles
 $('scen').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) load(b.dataset.k); });
-const TOG = [['selfc', 'Ղեկը բաց թողնելիս վերադառնում է'], ['tracks', 'Անիվների հետքեր'], ['hints', 'Հուշումներ'], ['mirrors', 'Հայելիներ'], ['ideal', 'Իդեալական ուղի']];
-function renderTog() { $('tog').innerHTML = TOG.map(([k, n]) => `<button class="chip" data-o="${k}" aria-pressed="${opt[k]}">${n}</button>`).join(''); ['fl', 'fr'].forEach(i => $(i).style.display = opt.mirrors ? '' : 'none'); $('hint').style.display = opt.hints || demo ? 'flex' : 'none'; }
+const TOG = [['dist', 'Հեռավորություններ'], ['selfc', 'Ղեկը բաց թողնելիս վերադառնում է'], ['tracks', 'Անիվների հետքեր'], ['hints', 'Հուշումներ'], ['mirrors', 'Հայելիներ'], ['ideal', 'Իդեալական ուղի']];
+function renderTog() { $('tog').innerHTML = TOG.map(([k, n]) => `<button class="chip" data-o="${k}" aria-pressed="${opt[k]}">${n}</button>`).join(''); ['fl', 'fr'].forEach(i => $(i).style.display = opt.mirrors ? '' : 'none'); $('dist').style.display = opt.dist ? '' : 'none'; $('hint').style.display = opt.hints || demo ? 'flex' : 'none'; }
 $('tog').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (!b) return; opt[b.dataset.o] = !opt[b.dataset.o]; renderTog(); });
 $('reset').onclick = () => load(scenKey);
 $('demo').onclick = () => { load(scenKey); demo = {i: 0}; renderTog(); $('hn').textContent = '▶'; $('ht').textContent = 'Օրինակ․ այսպես է կայանում փորձառու վարորդը։ Հետևիր ղեկին և հետքերին։'; $('hr').textContent = ''; };
@@ -720,6 +758,82 @@ function step(dt) {
 }
 let crashPt = null;
 
+// ---------------------------------------------------------------- distances (parking sensors)
+function segPt(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+  let t = l2 ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t));
+  return [a[0] + t * dx, a[1] + t * dy];
+}
+function polyDist(A, B) {   // closest pair between two convex polygons (0 if they touch)
+  let best = [Infinity, null, null];
+  const test = (P_, Q, swap) => {
+    for (const p of P_) for (let i = 0; i < Q.length; i++) {
+      const q = segPt(p, Q[i], Q[(i + 1) % Q.length]), d = Math.hypot(p[0] - q[0], p[1] - q[1]);
+      if (d < best[0]) best = swap ? [d, q, p] : [d, p, q];
+    }
+  };
+  test(A, B, false); test(B, A, true);
+  return best;
+}
+const ZN = {front: 'Առջև', rear: 'Հետև', left: 'Ձախ', right: 'Աջ'};
+function sensors() {
+  const cs = corners(car.x, car.y, car.th), out = {front: null, rear: null, left: null, right: null};
+  const c = Math.cos(car.th), s = Math.sin(car.th);
+  for (const o of S.obst) {
+    const [d, pa, pb] = polyDist(cs, o);
+    if (d > 6) continue;
+    // which side of HER car is facing it: direction from her car to the obstacle, in the car's own frame
+    const vx = (pb[0] - pa[0]) * c + (pb[1] - pa[1]) * s, vy = -(pb[0] - pa[0]) * s + (pb[1] - pa[1]) * c;
+    const lx = (pa[0] - car.x) * c + (pa[1] - car.y) * s, ly = -(pa[0] - car.x) * s + (pa[1] - car.y) * c;
+    const z = d > 0.01 ? (Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? 'front' : 'rear') : (vy > 0 ? 'left' : 'right'))
+                       : (lx > L + FOH - 0.25 ? 'front' : lx < -ROH + 0.25 ? 'rear' : ly > 0 ? 'left' : 'right');
+    if (!out[z] || d < out[z][0]) out[z] = [d, pa, pb];
+  }
+  return out;
+}
+const zcol = d => d == null ? '#4a5f9a' : d < cfg.danger ? '#e5403f' : d < cfg.warn ? '#ffcc26' : '#2fbf5b';
+let sens = {};
+function renderDist() {
+  const zs = Object.keys(ZN).filter(z => cfg[z]);
+  $('dl').innerHTML = zs.length ? zs.map(z => {
+    const v = sens[z] ? sens[z][0] : null, pct = v == null ? 0 : Math.max(4, 100 - Math.min(100, v / 3 * 100));
+    return `<div class="rw"><span>${ZN[z]}</span><span class="bar"><i style="width:${pct}%;background:${zcol(v)}"></i></span><b style="color:${zcol(v)}">${v == null ? '—' : v.toFixed(2) + ' մ'}</b></div>`;
+  }).join('') : '<div class="rw"><span>Ոչ մի կողմ ընտրված չէ</span></div>';
+}
+// sensor beeps (off by default; audio starts only after a click or key press)
+let actx = null, nextBeep = 0;
+function audioOn() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } } actx?.resume?.(); }
+addEventListener('pointerdown', audioOn); addEventListener('keydown', audioOn);
+function beep(now) {
+  if (!cfg.beep || !actx || demo || car.gear === 'P' || crashed || finished) return;
+  const z = car.gear === 'R' ? ['rear', 'left', 'right'] : ['front', 'left', 'right'];
+  const d = Math.min(...z.filter(k => cfg[k] && sens[k]).map(k => sens[k][0]), Infinity);
+  if (d >= cfg.warn) return;
+  const gap = d < cfg.danger ? 0 : 120 + 600 * (d - cfg.danger) / Math.max(0.05, cfg.warn - cfg.danger);
+  if (now < nextBeep) return;
+  const o = actx.createOscillator(), g = actx.createGain(), dur = d < cfg.danger ? 0.11 : 0.07;
+  o.frequency.value = 1900; g.gain.value = 0.06; o.connect(g); g.connect(actx.destination);
+  o.start(); o.stop(actx.currentTime + dur);
+  nextBeep = now + dur * 1000 + gap;
+}
+// settings dialog
+function fillCfg() {
+  for (const k of ['front', 'rear', 'left', 'right', 'lines', 'beep']) $('c-' + k).checked = cfg[k];
+  $('c-warn').value = cfg.warn; $('c-danger').value = cfg.danger;
+  $('o-warn').textContent = cfg.warn.toFixed(1) + ' մ'; $('o-danger').textContent = cfg.danger.toFixed(2) + ' մ';
+}
+function saveCfg() { try { localStorage.setItem('park-cfg', JSON.stringify(cfg)); } catch (e) {} renderDist(); }
+$('cfgb').onclick = () => { fillCfg(); $('cfg').classList.add('on'); };
+$('c-ok').onclick = () => $('cfg').classList.remove('on');
+$('c-reset').onclick = () => { cfg = {...CFG0}; fillCfg(); saveCfg(); };
+$('cfg').addEventListener('input', e => {
+  const id = e.target.id.slice(2);
+  if (e.target.type === 'checkbox') cfg[id] = e.target.checked;
+  else { cfg[id] = +e.target.value; if (cfg.danger >= cfg.warn) { if (id === 'warn') cfg.danger = Math.max(0.1, cfg.warn - 0.1); else cfg.warn = Math.min(2, cfg.danger + 0.1); } }
+  fillCfg(); saveCfg();
+  if (id === 'beep' && cfg.beep) audioOn();
+});
+
 // ---------------------------------------------------------------- render loop
 function resize() { const r = cv.getBoundingClientRect(); cv.width = Math.round(r.width * DPR); cv.height = Math.round(r.height * DPR); }
 const ro = new ResizeObserver(resize); ro.observe(cv);
@@ -773,6 +887,17 @@ function draw(now) {
     }
   }
   drawCar(ctx, car.x, car.y, car.th, car.d, ME, {me: true, rev: car.gear === 'R', brake: !demo && braking()});
+  if (opt.dist) {
+    sens = sensors();
+    if (cfg.lines) for (const z of Object.keys(ZN)) {
+      if (!cfg[z] || !sens[z] || sens[z][0] > 3) continue;
+      const [d, pa, pb] = sens[z], col = zcol(d);
+      ctx.beginPath(); ctx.moveTo(...pa); ctx.lineTo(...pb); ctx.strokeStyle = col; ctx.lineWidth = 0.06; ctx.stroke();
+      for (const p of [pa, pb]) { ctx.beginPath(); ctx.arc(p[0], p[1], 0.09, 0, 7); ctx.fillStyle = col; ctx.fill(); }
+      labels.push([[(pa[0] + pb[0]) / 2, (pa[1] + pb[1]) / 2 - 0.25], d.toFixed(2) + ' մ', col]);
+    }
+    beep(now);
+  }
   if (labels.length) {
     const m = ctx.getTransform();
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -802,6 +927,7 @@ function draw(now) {
     const t = Math.round(Math.abs(wheelTurns) * 4) / 4, fr = {0.25: '¼', 0.5: '½', 0.75: '¾', 1: '1', 1.25: '1¼', 1.5: '1½'}[t];
     $('hw').textContent = t < 0.13 ? 'ուղիղ' : `${wheelTurns > 0 ? 'ձախ' : 'աջ'} ${fr}${t >= 1.5 ? ' (վերջ)' : ''}`;
     $('hm').textContent = moves;
+    if (opt.dist) renderDist();
     if (opt.mirrors && (!draw.m || now - draw.m > 60)) { draw.m = now; render3d($('ml'), S, car, 1); render3d($('mr'), S, car, -1); }
   }
   drawWheel(wheelTurns);
