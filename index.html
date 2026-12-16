@@ -133,9 +133,9 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 .sh small{font-size:12px;color:var(--soft);text-align:center;max-width:70px;line-height:1.2}
 #tog{grid-area:tog;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start}
 #tog{flex-wrap:nowrap;overflow-x:auto}
-#tog .ib{flex:none;display:flex;align-items:center;gap:6px;min-height:42px;padding:6px 12px;border-radius:10px;background:#123a94;border:1px solid var(--line);font-size:14px;white-space:nowrap}
+#tog .ib{flex:none;display:grid;place-items:center;width:48px;height:44px;padding:0;border-radius:10px;background:#123a94;border:1px solid var(--line);font-size:14px;white-space:nowrap}
 #tog .ib[aria-pressed=true]{background:var(--acc);color:#111;border-color:var(--acc)}
-#tog .ib svg{width:22px;height:22px;flex:none}
+#tog .ib svg{width:24px;height:24px}
 #ped{grid-area:ped;display:flex;gap:10px}
 .ped{width:86px;height:118px;border-radius:14px;font-weight:800;font-size:16px;display:grid;place-items:center;touch-action:none;box-shadow:inset 0 -6px 0 rgba(0,0,0,.25)}
 #brake{background:var(--stop)}
@@ -150,7 +150,7 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
   #wheel{width:100px;height:100px}
   .ped{width:72px;height:92px}
   .sh small{display:none}
-  #tog .ib{min-height:40px;padding:4px 10px;font-size:13px}
+  #tog .ib{width:44px;height:40px}
   .keys{display:none}
 }
 @media (max-width:700px){
@@ -553,7 +553,7 @@ function load(k) {
 $('scen').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (b) load(b.dataset.k); });
 const TOG = [['dist', 'Սենսորներ', 'Հեռավորությունները մեքենաներից'], ['selfc', 'Ղեկի վերադարձ', 'Ղեկը բաց թողնելիս վերադառնում է կենտրոն'], ['tracks', 'Հետքեր', 'Անիվների հետքեր'], ['hints', 'Հուշումներ', 'Քայլ առ քայլ հուշումներ'], ['mirrors', 'Հայելիներ', 'Հայելիների տեսքը'], ['ideal', 'Ուղի', 'Իդեալական ուղին քարտեզի վրա']];
 const ICO = {"dist": "<path d=\"M4 18a10 10 0 0 1 0-12M8 15a5 5 0 0 1 0-6\"/><path d=\"M20 18a10 10 0 0 0 0-12M16 15a5 5 0 0 0 0-6\"/><circle cx=\"12\" cy=\"12\" r=\"1.6\" fill=\"currentColor\"/>", "selfc": "<circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"2.2\"/><path d=\"M4 12h5.8M14.2 12H20M12 14.2V20\"/><path d=\"M18.5 3.5l1.8 2.6-3 .6\"/>", "tracks": "<path d=\"M7 21c0-6 1-12 3-18M14 21c0-6 1-12 3-18\" stroke-dasharray=\"2.6 2.2\"/>", "hints": "<path d=\"M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z\"/>", "mirrors": "<rect x=\"3\" y=\"7\" width=\"18\" height=\"10\" rx=\"4\"/><path d=\"M7 14l4-4\"/>", "ideal": "<path d=\"M4 20c4 0 4-6 8-8s4-8 8-8\" stroke-dasharray=\"3 2.4\"/><circle cx=\"4\" cy=\"20\" r=\"1.6\" fill=\"currentColor\"/>"};
-function renderTog() { $('tog').innerHTML = TOG.map(([k, n, tip]) => `<button class="ib" data-o="${k}" aria-pressed="${opt[k]}" title="${tip}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>${n}</button>`).join(''); ['fl', 'fr'].forEach(i => $(i).style.display = opt.mirrors ? '' : 'none'); $('dist').style.display = opt.dist ? '' : 'none'; $('hint').style.display = opt.hints || demo ? 'flex' : 'none'; }
+function renderTog() { $('tog').innerHTML = TOG.map(([k, n, tip]) => `<button class="ib" data-o="${k}" aria-pressed="${opt[k]}" title="${tip}" aria-label="${tip}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg></button>`).join(''); ['fl', 'fr'].forEach(i => $(i).style.display = opt.mirrors ? '' : 'none'); $('dist').style.display = opt.dist ? '' : 'none'; $('hint').style.display = opt.hints || demo ? 'flex' : 'none'; }
 $('tog').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (!b) return; opt[b.dataset.o] = !opt[b.dataset.o]; renderTog(); });
 $('reset').onclick = () => load(scenKey);
 $('demo').onclick = () => { load(scenKey); demo = {i: 0}; renderTog(); $('hn').textContent = '▶'; $('ht').textContent = 'Օրինակ․ այսպես է կայանում փորձառու վարորդը։ Հետևիր ղեկին և հետքերին։'; $('hr').textContent = ''; };
