@@ -168,13 +168,6 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 #tog .ib svg{width:24px;height:24px}
 #ped{grid-area:ped;display:flex;gap:10px;margin-left:16px}
 .ped{width:86px;height:118px;border-radius:14px;font-weight:800;font-size:16px;display:grid;place-items:center;touch-action:none;box-shadow:inset 0 -6px 0 rgba(0,0,0,.25)}
-#brake{--p:0;position:relative;overflow:hidden;background:var(--stop);transform:translateY(calc(var(--p)*7px))}
-#brake::after{content:'';position:absolute;right:5px;bottom:6px;width:8px;border:0;height:calc((100% - 12px)*var(--p));background:var(--bc,#ff9a8f);border-radius:4px;box-shadow:0 0 6px var(--bc,#ff9a8f)}
-#brake::before{content:'';position:absolute;right:4px;top:5px;bottom:5px;width:10px;background:rgba(8,20,60,.8);border-radius:5px}
-#brake .bl{position:relative;font-size:.9em;margin-right:10px}
-#brake.on{transform:translateY(calc(var(--p)*7px))}
-#gas{background:var(--go);color:#062}
-.ped.on{transform:translateY(3px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.25);filter:brightness(1.15)}
 .keys{grid-area:keys;font-size:17px;color:var(--soft);text-align:center;justify-self:stretch}
 @media (min-width:701px) and (max-width:1000px){
   #ctrl{grid-template-columns:minmax(0,1fr) auto auto auto minmax(0,1fr);grid-template-areas:"hint hint hint hint hint" "ml dash dash dash mr" ". wheel gears ped dist" ". wb gears ped dist" "tog tog tog tog tog";gap:6px 10px;padding:8px 10px}
@@ -243,6 +236,23 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 }
 /* whole bar ~30% smaller; text inside scaled back up so it stays readable */
 #ctrl{zoom:.62}
+/* pedals like in a real automatic: a wide brake hanging from an arm, a tall floor-hinged gas pedal.
+   The whole pedal changes colour with pressure and tilts away the harder it is pressed */
+#ped{align-items:flex-end;gap:16px;perspective:420px}
+#ped .ped{--p:0;position:relative;background:none!important;box-shadow:none;padding:0;border:0;display:block;color:#fff}
+#ped .pad{position:absolute;left:0;right:0;display:grid;place-items:center;border-radius:12px;background:var(--col);
+  background-image:repeating-linear-gradient(to bottom,rgba(255,255,255,.18) 0 3px,rgba(0,0,0,.22) 3px 7px),linear-gradient(to bottom,rgba(255,255,255,.18),rgba(0,0,0,.25));
+  box-shadow:0 calc(8px - var(--p)*6px) 0 rgba(0,0,0,.45),inset 0 0 0 2px rgba(0,0,0,.35);transition:background-color .05s}
+#ped .bl{font-size:13px;font-weight:800;background:rgba(0,0,0,.35);padding:2px 6px;border-radius:6px;letter-spacing:.3px}
+#brake{width:104px;height:130px}
+#brake .arm{position:absolute;left:50%;top:0;width:14px;height:52px;margin-left:-7px;border-radius:6px;background:linear-gradient(90deg,#5d6370,#b9bec8 45%,#5d6370)}
+#brake .pad{top:44px;height:82px;border-radius:14px 14px 20px 20px;transform-origin:50% -60px;transform:rotateX(calc(var(--p)*-24deg)) translateY(calc(var(--p)*5px))}
+#gas{width:62px;height:150px}
+#gas .pad{top:0;height:142px;border-radius:12px 12px 8px 8px;transform-origin:50% 100%;transform:rotateX(calc(var(--p)*30deg))}
+#gas .hinge{position:absolute;left:6px;right:6px;bottom:0;height:10px;border-radius:4px;background:linear-gradient(#b9bec8,#5d6370)}
+@media (min-width:701px) and (max-width:1000px){#brake{width:88px;height:112px}#brake .pad{top:38px;height:70px}#gas{width:54px;height:128px}#gas .pad{height:120px}}
+@media (max-width:700px){#ped{gap:10px}#brake{width:78px;height:104px}#brake .arm{height:44px}#brake .pad{top:36px;height:64px}#gas{width:48px;height:118px}#gas .pad{height:110px}#ped .bl{font-size:11px;padding:1px 3px}}
+@media (max-width:380px){#brake{width:66px}#gas{width:42px}}
 /* hint box: fixed height so the map never jumps */
 #hint{box-sizing:border-box;height:var(--hh);min-height:0!important;overflow:hidden;--hh:96px}
 #hint>div{min-width:0;display:flex;flex-direction:column}
@@ -281,7 +291,7 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
     <figure id="fl"><figcaption>ՁԱԽ ՀԱՅԵԼԻ</figcaption><canvas id="ml" width="624" height="351"></canvas></figure>
     <figure id="fr"><figcaption>ԱՋ ՀԱՅԵԼԻ</figcaption><canvas id="mr" width="624" height="351"></canvas></figure>
   </div>
-  <div id="ped"><button class="ped" id="brake" title="Սեղմիր վերևում՝ թեթև, ներքևում՝ ուժեղ"><span class="bl">Արգելակ</span></button><button class="ped" id="gas">Գազ</button></div>
+  <div id="ped"><button class="ped" id="brake" title="Սեղմիր վերևում՝ թեթև, ներքևում՝ ուժեղ"><i class="arm"></i><span class="pad"><span class="bl">Արգելակ</span></span></button><button class="ped" id="gas" title="Սեղմիր վերևում՝ թեթև, ներքևում՝ ուժեղ"><span class="pad"><span class="bl">Գազ</span></span><i class="hinge"></i></button></div>
 </section>
 </div>
 
@@ -766,7 +776,16 @@ function hold(el, on) {
   const up = () => { on(false); el.classList.remove('on'); };
   el.addEventListener('pointerdown', dn); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
 }
-hold($('gas'), v => gas = v);
+let padGP = 0, keyGP = 0;
+function gasP() { return Math.max(padGP, keyGP); }
+for (const [id, setP] of [['gas', v => padGP = v]]) {
+  const el = $(id);
+  const set = e => { const r = el.getBoundingClientRect(); setP(Math.max(0.15, Math.min(1, 0.15 + 0.85 * (e.clientY - r.top) / r.height))); };
+  el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture?.(e.pointerId); set(e); });
+  el.addEventListener('pointermove', e => { if (padGP > 0) set(e); });
+  const up = () => setP(0);
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
+}
 {
   const el = $('brake');
   const set = e => { const r = el.getBoundingClientRect(); padBP = Math.max(0.12, Math.min(1, 0.12 + 0.88 * (e.clientY - r.top) / r.height)); };
@@ -919,13 +938,14 @@ function step(dt) {
   // speed
   // Space: a short press brakes lightly, holding it presses harder and harder
   keyBP = keys[' '] ? (keyBP ? Math.min(1, keyBP + 1.6 * dt) : 0.3) : 0;
-  const bp = brakeP(), g = gas || keys.ArrowUp;
+  keyGP = keys.ArrowUp && !keys[' '] ? (keyGP ? Math.min(1, keyGP + 1.2 * dt) : 0.3) : 0;
+  const bp = brakeP(), gp = gasP();
   const vmax = 2.2, CREEP = 1.0;           // automatic gearbox creep ≈ 3.6 km/h
   if (car.gear === 'P') car.v = 0;
   else {
     // forces: creep (fades as speed reaches CREEP) + gas − brake (∝ pedal pressure, up to ~3.8 m/s²)
     let a = car.v < CREEP ? 0.9 * (1 - car.v / CREEP) : -0.4;
-    if (g) a = Math.max(a, 0) + 1.3 * (1 - car.v / vmax);
+    if (gp > 0) a = Math.max(a, 0) + 1.6 * gp * (1 - car.v / vmax);
     const br = 6.8 * Math.pow(bp, 1.15);           // gentle top of the pedal, strong bottom
     if (car.v <= 0.001 && br >= a) car.v = 0;          // brake holds the car still
     else car.v = Math.max(0, Math.min(vmax, car.v + (a - br) * dt));
@@ -1160,10 +1180,14 @@ function draw(now) {
     if (opt.mirrors && (!draw.m || now - draw.m > 60)) { draw.m = now; render3d($('ml'), S, car, 1); render3d($('mr'), S, car, -1); }
   }
   drawWheel(wheelTurns);
-  const bpv = demo ? (demo.pause > 0 ? 0.6 : 0) : brakeP(), gOn = !demo && (gas || !!keys.ArrowUp);
-  const be = $('brake'); be.classList.toggle('on', bpv > 0); be.style.setProperty('--p', bpv.toFixed(2));
-  { const k = Math.min(1, bpv); be.style.setProperty('--bc', `rgb(${Math.round(255 - 30 * k)},${Math.round(200 - 190 * k)},${Math.round(195 - 180 * k)})`); }   // light pink when soft → deep red when hard
-  $('gas').classList.toggle('on', gOn);
+  const bpv = demo ? (demo.pause > 0 ? 0.6 : 0) : brakeP(), gpv = demo ? 0 : gasP();
+  const mix = (a, b, k) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`;
+  const be = $('brake'), ge = $('gas');
+  be.style.setProperty('--p', bpv.toFixed(2)); ge.style.setProperty('--p', gpv.toFixed(2));
+  // idle: muted colour · light press: bright light colour · hard press: deep strong colour
+  be.style.setProperty('--col', bpv > 0 ? mix([255, 140, 130], [185, 0, 8], Math.min(1, bpv)) : 'rgb(150,62,62)');
+  ge.style.setProperty('--col', gpv > 0 ? mix([150, 235, 150], [0, 140, 40], Math.min(1, gpv)) : 'rgb(52,120,70)');
+
 }
 
 renderTog(); load('perp'); renderHome(); requestAnimationFrame(frame);
