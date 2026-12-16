@@ -69,8 +69,9 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 #msg .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .big{background:var(--acc);color:#111;font-weight:800;border-radius:10px;padding:10px 18px;min-height:44px}
 .ghost{background:#123a94;border:1px solid var(--line);border-radius:10px;padding:10px 18px;min-height:44px}
-#toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:8px 14px;font-size:15px;display:none;white-space:nowrap}
-#toast.on{display:block}
+#toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:10px 18px;font-size:17px;font-weight:700;display:none;max-width:calc(100% - 24px);text-align:center;background:#c0392b!important;color:#fff;border:2px solid #ffcc26!important;border-radius:12px;box-shadow:0 6px 20px rgba(0,0,0,.45);z-index:20}
+#toast.on{display:block;animation:tpop .25s ease-out}
+@keyframes tpop{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
 #zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
 #dist{grid-area:dist;padding:6px 10px 8px;background:#0a2160;align-self:center;border-radius:10px}
 #dist h3{margin:0 0 4px;font-size:13px;color:var(--acc);font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -208,7 +209,12 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 }
 /* whole bar ~30% smaller; text inside scaled back up so it stays readable */
 #ctrl{zoom:.62}
-#dash{grid-template-columns:auto 4.2em 7.8em 3.2em}
+/* hint box: fixed height so the map never jumps */
+#hint{box-sizing:border-box;height:var(--hh);min-height:0!important;overflow:hidden;--hh:96px}
+#hint>div{min-width:0;display:flex;flex-direction:column}
+#hint .t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.3}
+#hint .r{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.25em;margin-top:2px}
+#dash{grid-template-columns:auto 4.2em 6.4em 3.2em;width:max-content}
 #dash b,#dash span{overflow:hidden;text-overflow:ellipsis}
 #dist{min-width:210px;box-sizing:border-box}
 #hint .t{font-size:22px}
@@ -220,8 +226,8 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 #dist .rw{grid-template-columns:70px 5.5em;justify-content:start;gap:0 10px}
 #dash span{font-size:14px}
 #dash b{font-size:19px}
-@media (min-width:701px) and (max-width:1000px){#hint .t{font-size:20px}}
-@media (max-width:700px){#hint .t{font-size:18px}#hint .r{font-size:16px}#dist .rw{font-size:16px}#dash b{font-size:16px}#dash span{font-size:13px}}
+@media (min-width:701px) and (max-width:1000px){#hint .t{font-size:20px}#hint{--hh:104px}}
+@media (max-width:700px){#hint{--hh:110px}#hint .t{-webkit-line-clamp:3}#hint .t{font-size:18px}#hint .r{font-size:16px}#dist .rw{font-size:16px}#dash b{font-size:16px}#dash span{font-size:13px}}
 </style>
 <section id="ctrl">
   <div id="hint" class="box"><span class="n" id="hn">1</span><div><span class="t" id="ht">Բեռնվում է…</span><span class="r" id="hr"></span></div></div>
@@ -233,7 +239,7 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
   </div>
   <div id="gears">
     <div id="lever" aria-label="Փոխանցման տուփ"><span data-g="D">D</span><span data-g="R">R</span><span data-g="P">P</span></div>
-    <div class="sh"><button id="gup" aria-label="Լծակը վեր (դեպի D)">▲</button><button id="gdn" aria-label="Լծակը վար (դեպի P)">▼</button><small>Արգելակը սեղմած</small></div>
+    <div class="sh"><button id="gup" aria-label="Լծակը վեր (դեպի D)">▲</button><button id="gdn" aria-label="Լծակը վար (դեպի P)">▼</button></div>
   </div>
   <div id="tog"></div>
   <div class="keys">Ստեղնաշար՝ ← → ղեկ · ↑ գազ · Space արգելակ · Space + ↑/↓ փոխանցում · D/R-ում առանց արգելակի մեքենան դանդաղ գնում է</div>
@@ -331,7 +337,7 @@ function makeScen(key) {
       {stop: true, align: {part: 'rlw', pn: 'հետևի անիվ', tn: 'հաջորդ տեղի գիծ'}, t: 'Կանգնիր (Արգելակ), երբ ՀԱՋՈՐԴ տեղի գիծը հավասարվի քո ՀԵՏԵՎԻ անվին։', r: 'Կողմնորոշիչ․ նայիր ձախ ուսի վրայով', ref: {src: 'eye', to: () => [L2]}, done: c => c.v < 0.02 && Math.abs(c.x - X) < 0.5,
        warn: c => c.x > X + 0.6 ? 'Անցար կողմնորոշիչը։ Կանգնիր, արգելակը սեղմած ▼ (R) և մի քիչ ուղիղ հետ գնա։' : null},
       {t: 'Արգելակը սեղմած՝ ▼ (D → R)։ Նայիր հայելիներին և երկու ուսի վրայով։', done: c => c.gear === 'R'},
-      {t: 'Ղեկը մինչև վերջ ՁԱԽ (1½ պտույտ) և պահիր, դանդաղ հետ։ Հետևիր ձախ մեքենայի անկյանը։', r: 'Ձախ հայելի․ ձախ մեքենայի անկյունը ≥ 50 սմ', ref: {src: 'lmir', to: () => [lc]}, done: c => c.th < -Math.PI / 2 + 0.12},
+      {t: 'Ղեկը մինչև վերջ ՁԱԽ (540°) և պահիր, դանդաղ հետ։ Հետևիր ձախ մեքենայի անկյանը։', r: 'Ձախ հայելի․ ձախ մեքենայի անկյունը ≥ 50 սմ', ref: {src: 'lmir', to: () => [lc]}, done: c => c.th < -Math.PI / 2 + 0.12},
       {t: 'Մեքենան զուգահեռ է գծերին․ ուղղիր ղեկը (կոճակ «Ուղիղ»)։', r: 'Երկու հայելում գծերը զուգահեռ են', ref: {src: 'eye', to: () => [[fp[0] - 1.35, ye + 0.2], [fp[0] + 1.35, ye + 0.2]]}, done: c => Math.abs(c.d) < 0.05},
       {align: {part: 'rb', pn: 'հետևի բամպեր', tn: 'գծից 30 սմ'}, t: 'Ուղիղ հետ, մինչև հետևի գծից ~30 սմ։ Կանգնիր և միացրու P։', done: () => false},
     ];
@@ -597,7 +603,7 @@ const ORDER = ['P', 'R', 'D'];
 function braking() { return !!(brake || keys[' ']); }
 function shift(dir) {
   if (demo || crashed || finished) return;
-  if (!braking()) { toast('Փոխանցումը փոխելու համար սեղմած պահիր արգելակը (Space)'); return; }
+  if (!braking()) { toast('⚠ Նախ սեղմիր արգելակը, հետո փոխիր փոխանցումը (Space)'); return; }
   if (car.v > 0.05) { toast('Նախ ամբողջովին կանգնիր'); return; }
   const i = ORDER.indexOf(car.gear) + dir;
   if (i < 0 || i >= ORDER.length) return;
@@ -900,10 +906,7 @@ function resize() {
   cv.width = w; cv.height = h;
   if (S && car) draw(performance.now());   // redraw at once so the map never shows blank
 }
-/* the hint box only grows, never shrinks back, so the map above it does not jump */
-let hintMax = 0;
-new ResizeObserver(() => { const el = $('hint'), h = el.offsetHeight; if (h > hintMax) { hintMax = h; el.style.minHeight = h + 'px'; } }).observe($('hint'));
-addEventListener('resize', () => { hintMax = 0; $('hint').style.minHeight = ''; });
+
 const ro = new ResizeObserver(resize); ro.observe(cv);
 function frame(now) {
   const dt = Math.min(0.05, (now - (frame.t || now)) / 1000); frame.t = now;
@@ -980,8 +983,8 @@ function draw(now) {
   if (!draw.n || now - draw.n > 120) {
     draw.n = now;
     $('hg').textContent = car.gear; $('hg').className = 'g ' + car.gear; $('hv').textContent = (car.v * 3.6).toFixed(1);
-    const t = Math.round(Math.abs(wheelTurns) * 4) / 4, fr = {0.25: '¼', 0.5: '½', 0.75: '¾', 1: '1', 1.25: '1¼', 1.5: '1½'}[t];
-    $('hw').textContent = t < 0.13 ? 'ուղիղ' : `${wheelTurns > 0 ? 'ձախ' : 'աջ'} ${fr}${t >= 1.5 ? ' (վերջ)' : ''}`;
+    const deg = Math.round(Math.abs(wheelTurns) * 360 / 5) * 5;
+    $('hw').textContent = deg < 5 ? 'ուղիղ' : `${wheelTurns > 0 ? 'ձախ' : 'աջ'} ${deg}°`;
     $('hm').textContent = moves;
     if (opt.dist) renderDist();
     if (opt.mirrors && (!draw.m || now - draw.m > 60)) { draw.m = now; render3d($('ml'), S, car, 1); render3d($('mr'), S, car, -1); }
