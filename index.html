@@ -168,7 +168,14 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 #tog .ib svg{width:24px;height:24px}
 #ped{grid-area:ped;display:flex;gap:10px;margin-left:16px}
 .ped{width:86px;height:118px;border-radius:14px;font-weight:800;font-size:16px;display:grid;place-items:center;touch-action:none;box-shadow:inset 0 -6px 0 rgba(0,0,0,.25)}
-#brake{background:var(--stop)}
+#brake{--p:0;position:relative;overflow:hidden;background:var(--stop);transform:translateY(calc(var(--p)*7px))}
+#brake::after{content:'';position:absolute;right:5px;bottom:6px;width:8px;height:calc((100% - 12px)*var(--p));background:#ffcc26;border-radius:4px;box-shadow:0 0 6px rgba(255,204,38,.8)}
+#brake::before{content:'';position:absolute;right:5px;top:6px;bottom:6px;width:8px;background:rgba(0,0,0,.25);border-radius:4px}
+#brake .bl{position:relative;font-size:.9em;margin-right:10px}
+#bpct{position:absolute;left:0;right:12px;bottom:22%;font-size:15px;font-weight:800;text-align:center}
+#brake .bt,#brake .bb{position:absolute;left:0;right:0;font-size:11px;font-weight:600;opacity:.75;text-align:center}
+#brake .bt{top:5px}#brake .bb{bottom:7px}
+#brake.on{transform:translateY(calc(var(--p)*7px))}
 #gas{background:var(--go);color:#062}
 .ped.on{transform:translateY(3px);box-shadow:inset 0 -2px 0 rgba(0,0,0,.25);filter:brightness(1.15)}
 .keys{grid-area:keys;font-size:17px;color:var(--soft);text-align:center;justify-self:stretch}
@@ -272,12 +279,12 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
     <div class="sh"><button id="gup" aria-label="Լծակը վեր (դեպի D)">▲</button><button id="gdn" aria-label="Լծակը վար (դեպի P)">▼</button></div>
   </div>
   <div id="tog"></div>
-  <div class="keys">Ստեղնաշար՝ ← → ղեկ · ↑ գազ · Space արգելակ · Space + ↑/↓ փոխանցում · D/R-ում առանց արգելակի մեքենան դանդաղ գնում է</div>
+  <div class="keys">Ստեղնաշար՝ ← → ղեկ · ↑ գազ · Space արգելակ (կարճ՝ թեթև, երկար պահես՝ ուժեղ) · Space + ↑/↓ փոխանցում · D/R-ում առանց արգելակի մեքենան դանդաղ գնում է</div>
   <div id="mir">
     <figure id="fl"><figcaption>ՁԱԽ ՀԱՅԵԼԻ</figcaption><canvas id="ml" width="624" height="351"></canvas></figure>
     <figure id="fr"><figcaption>ԱՋ ՀԱՅԵԼԻ</figcaption><canvas id="mr" width="624" height="351"></canvas></figure>
   </div>
-  <div id="ped"><button class="ped" id="brake">Արգելակ</button><button class="ped" id="gas">Գազ</button></div>
+  <div id="ped"><button class="ped" id="brake" title="Սեղմիր վերևում՝ թեթև, ներքևում՝ ուժեղ"><span class="bl">Արգելակ</span><span id="bpct"></span><span class="bt">թեթև</span><span class="bb">ուժեղ</span></button><button class="ped" id="gas">Գազ</button></div>
 </section>
 </div>
 
@@ -605,7 +612,7 @@ const DPR = Math.min(2, window.devicePixelRatio || 1);
 let S = null, car = null, scenKey = 'perp', zoom = 44, camPos = [0, 0], tracks = [], hist = [], stepI = 0;
 const opt = {tracks: true, hints: true, mirrors: true, ideal: false, selfc: true, dist: true};
 const keys = {};
-let brakeT = 0, lastDir = 0, gas = false, brake = false, wheelTurns = 0, crashed = false, finished = false, demo = null, lastGear = 'P', moves = 0, t0 = 0, okTimer = 0;
+let lastDir = 0, gas = false, brake = false, wheelTurns = 0, crashed = false, finished = false, demo = null, lastGear = 'P', moves = 0, t0 = 0, okTimer = 0;
 const CFG0 = {front: true, rear: true, left: true, right: true, lines: true, beep: false, warn: 0.8, danger: 0.3};
 let cfg = {...CFG0};
 try { cfg = {...CFG0, ...JSON.parse(localStorage.getItem('park-cfg') || '{}')}; } catch (e) {}
@@ -682,7 +689,10 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add(
 
 // gears: a real automatic lever, P → R → D going down, only with the brake held and the car stopped
 const ORDER = ['P', 'R', 'D'];
-function braking() { return !!(brake || keys[' ']); }
+// brake pressure 0..1: pedal = where you press it (top light, bottom hard); Space = grows the longer you hold it
+let padBP = 0, keyBP = 0;
+function brakeP() { return Math.max(padBP, keyBP); }
+function braking() { return brakeP() > 0.12; }
 function shift(dir) {
   if (demo || crashed || finished) return;
   if (!braking()) { toast('⚠ Նախ սեղմիր արգելակը, հետո փոխիր փոխանցումը (Space)'); return; }
@@ -704,7 +714,15 @@ function hold(el, on) {
   const up = () => { on(false); el.classList.remove('on'); };
   el.addEventListener('pointerdown', dn); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
 }
-hold($('gas'), v => gas = v); hold($('brake'), v => brake = v);
+hold($('gas'), v => gas = v);
+{
+  const el = $('brake');
+  const set = e => { const r = el.getBoundingClientRect(); padBP = Math.max(0.12, Math.min(1, 0.12 + 0.88 * (e.clientY - r.top) / r.height)); };
+  el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture?.(e.pointerId); set(e); });
+  el.addEventListener('pointermove', e => { if (padBP > 0) set(e); });
+  const up = () => { padBP = 0; };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
+}
 let wHold = 0;
 hold($('wl'), v => wHold = v ? 1 : 0); hold($('wr'), v => wHold = v ? -1 : 0);
 $('wc').onclick = () => { centring = true; };
@@ -847,18 +865,18 @@ function step(dt) {
   }
   car.d = wheelTurns / 1.5 * DMAX;
   // speed
-  const b = braking(), g = !b && (gas || keys.ArrowUp);
-  if (!b) brakeT = 0;
-  const vmax = 2.2;
+  // Space: a short press brakes lightly, holding it presses harder and harder
+  keyBP = keys[' '] ? (keyBP ? Math.min(1, keyBP + 0.55 * dt) : 0.18) : 0;
+  const bp = brakeP(), g = gas || keys.ArrowUp;
+  const vmax = 2.2, CREEP = 1.0;           // automatic gearbox creep ≈ 3.6 km/h
   if (car.gear === 'P') car.v = 0;
-  else if (b) {                              // progressive brake: gentle at first, firmer the longer it is held
-    brakeT += dt;
-    car.v = Math.max(0, car.v - (0.9 + 2.6 * Math.min(1, brakeT / 1.2)) * dt);
-  }
-  else if (g) car.v = Math.min(vmax, car.v + 1.3 * dt);
-  else {                                   // automatic gearbox creep: released brake = the car rolls slowly by itself
-    const CREEP = 1.0;                     // about 3.6 km/h
-    car.v = car.v < CREEP ? Math.min(CREEP, car.v + 0.7 * dt) : Math.max(CREEP, car.v - 0.9 * dt);
+  else {
+    // forces: creep (fades as speed reaches CREEP) + gas − brake (∝ pedal pressure, up to ~3.8 m/s²)
+    let a = car.v < CREEP ? 0.9 * (1 - car.v / CREEP) : -0.4;
+    if (g) a = Math.max(a, 0) + 1.3 * (1 - car.v / vmax);
+    const br = 3.8 * Math.pow(bp, 1.6);           // gentle top of the pedal, strong bottom
+    if (car.v <= 0.001 && br >= a) car.v = 0;          // brake holds the car still
+    else car.v = Math.max(0, Math.min(vmax, car.v + (a - br) * dt));
   }
   const dir = car.gear === 'R' ? -1 : 1, ds = car.v * dt;
   if (ds > 0 && dir !== lastDir) { if (lastDir) moves++; lastDir = dir; }
@@ -1044,7 +1062,7 @@ function draw(now) {
     ctx.lineWidth = 0.05; ctx.strokeStyle = '#111'; ctx.stroke();
     labels.push([(s_ > L_ / 2 ? a1 : a2), A.tn, '#7ff0a2'], [p, A.pn, '#ffcc26']);
   }
-  drawCar(ctx, car.x, car.y, car.th, car.d, ME, {me: true, rev: car.gear === 'R', brake: demo ? demo.pause > 0 : braking()});
+  drawCar(ctx, car.x, car.y, car.th, car.d, ME, {me: true, rev: car.gear === 'R', brake: demo ? demo.pause > 0 : brakeP() > 0});
   if (opt.dist) {
     sens = sensors();
     if (cfg.lines && car.v < 0.02 && !demo) for (const z of Object.keys(ZN)) {
@@ -1090,8 +1108,9 @@ function draw(now) {
     if (opt.mirrors && (!draw.m || now - draw.m > 60)) { draw.m = now; render3d($('ml'), S, car, 1); render3d($('mr'), S, car, -1); }
   }
   drawWheel(wheelTurns);
-  const bOn = demo ? demo.pause > 0 : braking(), gOn = !demo && !bOn && (gas || !!keys.ArrowUp);
-  $('brake').classList.toggle('on', bOn); $('gas').classList.toggle('on', gOn);
+  const bpv = demo ? (demo.pause > 0 ? 0.6 : 0) : brakeP(), gOn = !demo && (gas || !!keys.ArrowUp);
+  const be = $('brake'); be.classList.toggle('on', bpv > 0); be.style.setProperty('--p', bpv.toFixed(2));
+  $('bpct').textContent = bpv > 0 ? Math.round(bpv * 100) + '%' : ''; $('gas').classList.toggle('on', gOn);
 }
 
 renderTog(); load('perp'); renderHome(); requestAnimationFrame(frame);
