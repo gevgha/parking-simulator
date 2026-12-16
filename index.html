@@ -208,13 +208,16 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 }
 /* whole bar ~30% smaller; text inside scaled back up so it stays readable */
 #ctrl{zoom:.62}
+#dash{grid-template-columns:auto 4.2em 7.8em 3.2em}
+#dash b,#dash span{overflow:hidden;text-overflow:ellipsis}
+#dist{min-width:210px;box-sizing:border-box}
 #hint .t{font-size:22px}
 #hint .r{font-size:18px}
 #hint .n{font-size:18px}
 #dist h3{font-size:17px}
 #dist .rw{font-size:16px}
 #dl{display:flex!important;flex-direction:column;gap:1px}
-#dist .rw{grid-template-columns:70px auto;justify-content:start;gap:0 10px}
+#dist .rw{grid-template-columns:70px 5.5em;justify-content:start;gap:0 10px}
 #dash span{font-size:14px}
 #dash b{font-size:19px}
 @media (min-width:701px) and (max-width:1000px){#hint .t{font-size:20px}}
@@ -891,7 +894,16 @@ $('cfg').addEventListener('input', e => {
 });
 
 // ---------------------------------------------------------------- render loop
-function resize() { const r = cv.getBoundingClientRect(); cv.width = Math.round(r.width * DPR); cv.height = Math.round(r.height * DPR); }
+function resize() {
+  const r = cv.getBoundingClientRect(), w = Math.round(r.width * DPR), h = Math.round(r.height * DPR);
+  if (w === cv.width && h === cv.height) return;
+  cv.width = w; cv.height = h;
+  if (S && car) draw(performance.now());   // redraw at once so the map never shows blank
+}
+/* the hint box only grows, never shrinks back, so the map above it does not jump */
+let hintMax = 0;
+new ResizeObserver(() => { const el = $('hint'), h = el.offsetHeight; if (h > hintMax) { hintMax = h; el.style.minHeight = h + 'px'; } }).observe($('hint'));
+addEventListener('resize', () => { hintMax = 0; $('hint').style.minHeight = ''; });
 const ro = new ResizeObserver(resize); ro.observe(cv);
 function frame(now) {
   const dt = Math.min(0.05, (now - (frame.t || now)) / 1000); frame.t = now;
