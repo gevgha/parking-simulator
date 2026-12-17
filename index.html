@@ -1173,8 +1173,12 @@ function setGear(g) {
   car.gear = g; setGearUI();
 }
 function setGearUI() { document.querySelectorAll('#lever span').forEach(s => s.classList.toggle('on', s.dataset.g === car.gear)); }
-$('gup').addEventListener('click', () => shift(1));
-$('gdn').addEventListener('click', () => shift(-1));
+// each control reacts to its own finger/pointer at once, so several can be used together (brake + gear, wheel + gas…)
+function press(el, fn) {
+  el.addEventListener('pointerdown', e => { e.preventDefault(); fn(); });
+  el.addEventListener('click', e => { if (e.detail === 0) fn(); });       // keyboard activation (Enter) still works
+}
+press($('gup'), () => shift(1)); press($('gdn'), () => shift(-1));
 
 // pedals
 function hold(el, on) {
@@ -1202,20 +1206,21 @@ for (const [id, setP] of [['gas', v => padGP = v]]) {
 }
 let wHold = 0;
 hold($('wl'), v => wHold = v ? 1 : 0); hold($('wr'), v => wHold = v ? -1 : 0);
-$('wc').onclick = () => { centring = true; };
+press($('wc'), () => { centring = true; });
 let centring = false;
 
 // steering wheel drag
 const wc = $('wheel'), wctx = wc.getContext('2d');
 let drag = null;
-wc.addEventListener('pointerdown', e => { const r = wc.getBoundingClientRect(); drag = {a: Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2)}; wc.setPointerCapture(e.pointerId); centring = false; });
+wc.addEventListener('pointerdown', e => { e.preventDefault(); if (drag) return; const r = wc.getBoundingClientRect(); drag = {id: e.pointerId, a: Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2)}; wc.setPointerCapture(e.pointerId); centring = false; });
 wc.addEventListener('pointermove', e => {
-  if (!drag) return; const r = wc.getBoundingClientRect();
+  if (!drag || e.pointerId !== drag.id) return; const r = wc.getBoundingClientRect();
   const a = Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2);
   let da = a - drag.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
   drag.a = a; if (!demo) wheelTurns = Math.max(-1.5, Math.min(1.5, wheelTurns - da / (2 * Math.PI)));
 });
-wc.addEventListener('pointerup', () => drag = null); wc.addEventListener('pointercancel', () => drag = null);
+const wEnd = e => { if (drag && e.pointerId === drag.id) drag = null; };
+wc.addEventListener('pointerup', wEnd); wc.addEventListener('pointercancel', wEnd); wc.addEventListener('lostpointercapture', wEnd);
 function drawWheel(turns) {
   const W = wc.width, c = wctx, r = W * 0.42;
   c.clearRect(0, 0, W, W); c.save(); c.translate(W / 2, W / 2);
@@ -1240,7 +1245,9 @@ addEventListener('keydown', e => {
   keys[k] = true;
   if (k.toUpperCase() === 'C') centring = true;
 });
-addEventListener('keyup', e => { keys[e.key] = false; });
+addEventListener('keyup', e => { keys[e.key] = false; if (e.key === ' ') e.preventDefault(); });
+// buttons never keep keyboard focus, so Space (brake) can't 'click' the last pressed button
+$('ctrl').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
 
 // ---------------------------------------------------------------- hints / messages
 let movedInStep = false;
