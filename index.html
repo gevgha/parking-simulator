@@ -1156,7 +1156,7 @@ $('zout').onclick = () => zoom = Math.max(14, zoom / 1.2);
 
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 2200); }
 
-// gears like a Tesla: ▲ toward D, ▼ toward P, no brake needed, only when the car (almost) stands
+// gears like a Tesla: ▲ toward D, ▼ toward P, no brake needed
 const ORDER = ['P', 'R', 'D'];
 // brake pressure 0..1: pedal = where you press it (top light, bottom hard); Space = grows the longer you hold it
 let padBP = 0, keyBP = 0;
@@ -1164,12 +1164,12 @@ function brakeP() { return Math.max(padBP, keyBP); }
 function braking() { return brakeP() > 0.12; }
 function shift(dir) {
   if (demo || crashed || finished) return;
-  if (car.v > 0.15) { toast('⚠ Նախ կանգնիր, հետո փոխիր փոխանցումը'); return; }
   const i = ORDER.indexOf(car.gear) + dir;
   if (i < 0 || i >= ORDER.length) return;
   setGear(ORDER[i]);
 }
 function setGear(g) {
+  if (g !== car.gear) car.v = 0;          // at parking speed the car stops by itself when the direction changes
   car.gear = g; setGearUI();
 }
 function setGearUI() { document.querySelectorAll('#lever span').forEach(s => s.classList.toggle('on', s.dataset.g === car.gear)); }
