@@ -23,3 +23,7 @@
 ---
 
 A free, browser-based parking simulator for learner drivers (interface in Armenian). Practise 13 manoeuvres — perpendicular (reverse, nose-in, next to a pillar), parallel on both sides, a tight gap, angled, leaving spots, a narrow garage, reversing round a corner and a three-point turn — with step-by-step hints, reference points, live mirror views, wheel tracks, an ideal-path demo, crash rewind and a 1–3 star score. Single self-contained `index.html`, no build step.
+
+---
+
+© 2026 Gevorg Gharibyan (Գևորգ Ղարիբյան). All rights reserved — see [LICENSE](LICENSE).
