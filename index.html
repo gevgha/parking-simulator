@@ -99,7 +99,7 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 #toast.on{display:block;animation:tpop .25s ease-out}
 @keyframes tpop{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
 #zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
-#dist{grid-area:dist;padding:6px 10px 8px;background:#0a2160;align-self:center;border-radius:10px}
+#dist{display:none!important}
 #dist h3{margin:0 0 4px;font-size:13px;color:var(--acc);font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #dist h3 button{background:#123a94;border:1px solid var(--line);border-radius:8px;min-width:36px;min-height:32px;font-size:16px}
 #dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:4px 10px}
@@ -145,7 +145,7 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 </div>
 
 <style>
-#ctrl{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto minmax(0,1fr) auto auto;grid-template-areas:"hint hint hint hint hint hint hint hint" "ml . dash gears ped . dist mr" "ml . wheel gears ped . dist mr" "tog tog wb . . . . ." "keys keys keys keys keys keys keys keys";gap:8px 14px;align-items:center;padding:10px 12px;background:var(--navy);border-top:2px solid var(--line)}
+#ctrl{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto minmax(0,1fr) auto;grid-template-areas:"hint hint hint hint hint hint hint" "ml . ped gears dash . mr" "ml . ped gears wheel . mr" "tog tog tog . wb . ." "keys keys keys keys keys keys keys";gap:8px 14px;align-items:center;padding:10px 12px;background:var(--navy);border-top:2px solid var(--line)}
 #wheelbox{display:contents}
 #dash{grid-area:dash;justify-self:center}
 #wheel{grid-area:wheel;justify-self:center}
@@ -153,7 +153,7 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 #wheel{width:132px;height:132px;touch-action:none;cursor:grab}
 .wb{display:flex;gap:6px}
 .wb button{background:#123a94;border:1px solid var(--line);border-radius:10px;min-width:48px;height:44px;padding:0 10px;font-size:18px}
-#gears{grid-area:gears;margin-left:12px;display:flex;gap:8px;align-items:center;justify-content:center}
+#gears{grid-area:gears;margin-right:12px;display:flex;gap:8px;align-items:center;justify-content:center}
 #lever{display:flex;flex-direction:column;align-items:center;gap:4px;background:#0a2160;border:1px solid var(--line);border-radius:12px;padding:6px 10px}
 #lever span{width:40px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:20px;font-weight:800;color:#7f93c9}
 #lever span.on{background:var(--acc);color:#111}
@@ -166,11 +166,11 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 #tog .ib{flex:none;display:grid;place-items:center;width:48px;height:44px;padding:0;border-radius:10px;background:#123a94;border:1px solid var(--line);font-size:14px;white-space:nowrap}
 #tog .ib[aria-pressed=true]{background:var(--acc);color:#111;border-color:var(--acc)}
 #tog .ib svg{width:24px;height:24px}
-#ped{grid-area:ped;display:flex;gap:10px;margin-left:16px}
+#ped{grid-area:ped;display:flex;gap:10px;margin-right:16px}
 .ped{width:86px;height:118px;border-radius:14px;font-weight:800;font-size:16px;display:grid;place-items:center;touch-action:none;box-shadow:inset 0 -6px 0 rgba(0,0,0,.25)}
 .keys{grid-area:keys;font-size:17px;color:var(--soft);text-align:center;justify-self:stretch}
 @media (min-width:701px) and (max-width:1000px){
-  #ctrl{grid-template-columns:minmax(0,1fr) auto auto auto minmax(0,1fr);grid-template-areas:"hint hint hint hint hint" "ml dash dash dash mr" ". wheel gears ped dist" ". wb gears ped dist" "tog tog tog tog tog";gap:6px 10px;padding:8px 10px}
+  #ctrl{grid-template-columns:minmax(0,1fr) auto auto auto minmax(0,1fr);grid-template-areas:"hint hint hint hint hint" "ml dash dash dash mr" ". ped gears wheel ." ". ped gears wb ." "tog tog tog tog tog";gap:6px 10px;padding:8px 10px}
   #wheelbox{display:contents}
   #dash{grid-area:dash;align-self:center;justify-self:center;min-width:0}
   #dist{justify-self:end}
@@ -190,7 +190,7 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
   .chips{order:3;width:100%;overflow-x:auto;padding-bottom:2px}
   header .sp{display:none}
   header h1{font-size:15px}
-  #ctrl{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"hint hint hint" "dist dist dist" "mir mir mir" "dash dash dash" "wheel gears ped" "wb gears ped" "tog tog tog";gap:6px 8px;padding:8px}
+  #ctrl{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"hint hint hint" "mir mir mir" "dash dash dash" "ped gears wheel" "ped gears wb" "tog tog tog";gap:6px 8px;padding:8px}
   #wheelbox{display:contents}
   #dash{grid-area:dash}
   #wheel{grid-area:wheel;justify-self:center}
@@ -275,7 +275,7 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
 </style>
 <section id="ctrl">
   <div id="hint" class="box"><span class="n" id="hn">1</span><div><span class="t" id="ht">Բեռնվում է…</span><span class="r" id="hr"></span></div></div>
-  <div id="dist" class="box"><h3>Հեռավորություններ <button id="cfgb" aria-label="Կարգավորումներ">⚙</button></h3><div id="dl"></div></div>
+  <div id="dist" class="box" hidden><div id="dl"></div></div>
   <div id="wheelbox">
     <div id="dash" aria-label="Վահանակ"><div class="g" id="hg">P</div><span>կմ/ժ</span><span>Ղեկ</span><span>Շարժ.</span><b id="hv">0.0</b><b id="hw">ուղիղ</b><b id="hm">0</b></div>
     <canvas id="wheel" width="264" height="264" aria-label="Ղեկ․ քաշիր՝ պտտելու համար"></canvas>
@@ -286,7 +286,7 @@ header h1{flex:none;font-size:18px;font-weight:800;margin:0 8px 0 0;white-space:
     <div class="sh"><button id="gup" aria-label="Լծակը վեր (դեպի D)">▲</button><button id="gdn" aria-label="Լծակը վար (դեպի P)">▼</button></div>
   </div>
   <div id="tog"></div>
-  <div class="keys">Ստեղնաշար՝ ← → ղեկ · ↑ գազ · Space արգելակ (կարճ՝ թեթև, երկար պահես՝ ուժեղ) · Space + ↑/↓ փոխանցում · D/R-ում առանց արգելակի մեքենան դանդաղ գնում է</div>
+  <div class="keys">Ստեղնաշար՝ ← → ղեկ · ↑ գազ (բաց թողնես՝ մեքենան դանդաղում ու կանգնում է) · ↓ կամ Space արգելակ · Shift + ↑/↓ կամ P / R / D՝ փոխանցում</div>
   <div id="mir">
     <figure id="fl"><figcaption>ՁԱԽ ՀԱՅԵԼԻ</figcaption><canvas id="ml" width="624" height="351"></canvas></figure>
     <figure id="fr"><figcaption>ԱՋ ՀԱՅԵԼԻ</figcaption><canvas id="mr" width="624" height="351"></canvas></figure>
@@ -498,7 +498,7 @@ function extraScen(key, S) {
     S.evalFn = inSpot(S.target, Math.PI / 2, 0.12);
     const lc = [x0 - 1.35 - 0.5, ye + 0.4];
     S.steps = [
-      {t: 'Արգելակը սեղմած՝ ▲ ▲ (D)։ Գնա որքան հնարավոր է լայն՝ անցուղու հակառակ կողմով (հանդիպակաց մեքենաներից ~40 սմ)։', done: c => c.x > turnX - 4},
+      {t: '▲ ▲ (D)։ Գնա որքան հնարավոր է լայն՝ անցուղու հակառակ կողմով (հանդիպակաց մեքենաներից ~40 սմ)։', done: c => c.x > turnX - 4},
       {align: {part: 'lmir', pn: 'ձախ հայելի', tn: 'թեքվելու կետ', gate: [[turnX, ye], [turnX, ye - 3.5]]}, t: 'Երբ ձախ հայելին հասնի կանաչ գծին (քո տեղից ~2 մ առաջ), ղեկը մինչև վերջ ՁԱԽ։', r: 'Նայիր ձախ մեքենայի անկյանը', ref: {src: 'eye', to: () => [lc]}, done: c => c.d > 0.05},
       {t: 'Պահիր ղեկը և դանդաղ մտիր։ Ձախ հայելի՝ ձախ մեքենայի անկյուն, աջ առջև՝ աջ մեքենա։', r: 'Եթե շատ մոտ է՝ կանգնիր, մի քիչ հետ, նորից', ref: {src: 'lmir', to: () => [lc]}, done: c => c.th > Math.PI / 2 - 0.2},
       {t: 'Մեքենան ուղղվում է գծերին զուգահեռ․ ուղղիր ղեկը (կոճակ «Ուղիղ»)։', done: c => Math.abs(c.d) < 0.05},
@@ -521,10 +521,10 @@ function extraScen(key, S) {
     S.evalFn = leftSpot(ye, -1, x0 + 3);
     const rc = [x0 + 2.7 - 0.9, ye + 0.45];
     S.steps = [
-      {t: 'Դուրս գալ հետընթացով։ Արգելակը սեղմած՝ ▼ ▲ (P → R)։ Նայիր երկու հայելիներին և ուսի վրայով։', done: c => c.gear === 'R'},
+      {t: 'Դուրս գալ հետընթացով։ ▲ (P → R)։ Նայիր երկու հայելիներին և ուսի վրայով։', done: c => c.gear === 'R'},
       {align: {part: 'lmir', pn: 'ձախ հայելի', tn: 'թեքվելու կետ', gate: [[x0 - 1.35, turnY], [x0 + 1.35, turnY]]}, t: 'Ուղիղ հետ, մինչև հայելիները հասնեն կանաչ գծին (կողքի մեքենաների առջևի մասին)։', r: 'Ձախ ու աջ հայելի․ կողքի մեքենաներ', done: c => c.d > 0.05},
       {t: 'Ղեկը մինչև վերջ ՁԱԽ, դանդաղ հետ, մինչև մեքենան թեքվի մոտ 60°։ Աջ առջևի անկյունը թող չդիպչի աջ մեքենային։', r: 'Աջ հայելի և աջ ուս', ref: {src: 'frc', to: () => [rc]}, done: c => c.th < T.b + 0.15},
-      {t: 'Կանգնիր։ Արգելակը սեղմած՝ ▲ (R → D)։ Ղեկը մինչև վերջ ԱՋ։', done: c => c.gear === 'D' && c.d < -0.35},
+      {t: 'Կանգնիր։ ▲ (R → D)։ Ղեկը մինչև վերջ ԱՋ։', done: c => c.gear === 'D' && c.d < -0.35},
       {t: 'Դանդաղ առաջ։ Երբ մեքենան ուղղվի անցուղուն, ղեկն ուղիղ և շարունակիր։', done: () => false},
     ];
     return true;
@@ -543,10 +543,10 @@ function extraScen(key, S) {
     S.evalFn = leftSpot(ye, -1, 3);
     const gy = ye + T.a;
     S.steps = [
-      {t: 'Դուրս գալ թեք տեղից։ Արգելակը սեղմած՝ ▼ ▲ (P → R)։ Նայիր ձախ ուսի վրայով՝ անցուղում մեքենա չլինի։', done: c => c.gear === 'R'},
+      {t: 'Դուրս գալ թեք տեղից։ ▲ (P → R)։ Նայիր ձախ ուսի վրայով՝ անցուղում մեքենա չլինի։', done: c => c.gear === 'R'},
       {align: {part: 'lmir', pn: 'ձախ հայելի', tn: 'գծերից ~1.5 մ դուրս', gate: [endx(-1.2, gy), endx(1.2, gy)]}, t: 'Ուղիղ հետ, մինչև ձախ հայելին անցնի գծերի ծայրից մոտ 1.5 մ (կանաչ գիծ)։', done: c => c.d > 0.05},
       {t: 'Ղեկը մինչև վերջ ՁԱԽ, դանդաղ հետ, մինչև մեքենան թեքվի մոտ 45°։', r: 'Աջ առջևի անկյունը՝ աջ մեքենայից հեռու', done: c => c.th < T.b + 0.12},
-      {t: 'Կանգնիր։ Արգելակը սեղմած՝ ▲ (R → D)։ Ղեկը մինչև վերջ ԱՋ։', done: c => c.gear === 'D' && c.d < -0.35},
+      {t: 'Կանգնիր։ ▲ (R → D)։ Ղեկը մինչև վերջ ԱՋ։', done: c => c.gear === 'D' && c.d < -0.35},
       {t: 'Դանդաղ առաջ սլաքների ուղղությամբ։ Ուղղվելուց հետո ղեկն ուղիղ։', done: () => false},
     ];
     return true;
@@ -567,10 +567,10 @@ function extraScen(key, S) {
     S.evalFn = inSpot(S.target, -Math.PI / 2, 0.12);
     const pc = [x0 - 1.35 + 0.35, ye + 0.15];
     S.steps = [
-      {t: 'Ստորգետնյա կայանատեղի։ Ձախ կողմում սյուն է։ Արգելակը սեղմած՝ ▲ ▲ (D), դանդաղ առաջ անցուղու մեջտեղով։', done: c => c.x > X - 2.5},
+      {t: 'Ստորգետնյա կայանատեղի։ Ձախ կողմում սյուն է։ ▲ ▲ (D), դանդաղ առաջ անցուղու մեջտեղով։', done: c => c.x > X - 2.5},
       {stop: true, align: {part: 'rlw', pn: 'հետևի անիվ', tn: 'հաջորդ տեղի գծից անց', gate: [[X, ye], [X, ye - 3.5]]}, t: 'Սյան պատճառով մի քիչ ավելի առաջ գնա․ կանգնիր, երբ հետևի անիվը հասնի կանաչ գծին։', r: 'Հաջորդ տեղի գծից մոտ 0.7 մ անց', done: c => c.v < 0.02 && Math.abs(c.x - X) < 0.5,
        warn: c => c.x > X + 0.8 ? 'Անցար։ Կանգնիր, ▼ (R) և մի քիչ ուղիղ հետ։' : null},
-      {t: 'Արգելակը սեղմած՝ ▼ (D → R)։ Նայիր ձախ հայելուն՝ սյունը։', done: c => c.gear === 'R'},
+      {t: '▼ (D → R)։ Նայիր ձախ հայելուն՝ սյունը։', done: c => c.gear === 'R'},
       {t: 'Ղեկը մինչև վերջ ՁԱԽ, շատ դանդաղ հետ։ Ձախ հայելում սյունից հեռավորությունը ≥ 30 սմ։', r: 'Ձախ հայելի․ սյան անկյունը', ref: {src: 'lmir', to: () => [pc]}, done: c => c.th < -Math.PI / 2 + T.b + 0.08},
       {t: 'Մեքենան զուգահեռ է գծերին․ ուղղիր ղեկը։', done: c => Math.abs(c.d) < 0.05},
       {align: {part: 'rb', pn: 'հետևի բամպեր', tn: 'պատից 30 սմ', gate: [[x0 - 1, yb - 0.3], [x0 + 1.35, yb - 0.3]]}, t: 'Ուղիղ հետ, մինչև պատից ~30 սմ։ Կանգնիր և P։', done: () => false},
@@ -605,10 +605,10 @@ function extraScen(key, S) {
     });
     const wR = [gx + inW / 2 + wt, ye];
     S.steps = [
-      {t: 'Նեղ ավտոտնակ (կողքերից ~30 սմ)։ Արգելակը սեղմած՝ ▲ ▲ (D), դանդաղ առաջ ավտոտնակների երկայնքով։', done: c => c.x > A - 2.5},
+      {t: 'Նեղ ավտոտնակ (կողքերից ~30 սմ)։ ▲ ▲ (D), դանդաղ առաջ ավտոտնակների երկայնքով։', done: c => c.x > A - 2.5},
       {stop: true, align: {part: 'rlw', pn: 'հետևի անիվ', tn: 'կանգառի կետ', gate: [[A, ye], [A, ye - 4]]}, t: 'Կանգնիր, երբ հետևի անիվը հասնի կանաչ գծին՝ ավտոտնակի աջ պատից մոտ 3 մ անց։', r: 'Աջ պատի անկյունը՝ ձախ ուսի վրայով', ref: {src: 'eye', to: () => [wR]}, done: c => c.v < 0.02 && Math.abs(c.x - A) < 0.4,
        warn: c => c.x > A + 0.7 ? 'Անցար։ Կանգնիր, ▼ (R) և մի քիչ ուղիղ հետ։' : null},
-      {t: 'Արգելակը սեղմած՝ ▼ (D → R)։', done: c => c.gear === 'R'},
+      {t: '▼ (D → R)։', done: c => c.gear === 'R'},
       {t: 'Ղեկը մինչև վերջ ՁԱԽ, շատ դանդաղ հետ։ Երկու հայելում պատերը պետք է երևան հավասար։', r: 'Ձախ և աջ հայելի․ պատերի անկյունները', ref: {src: 'lmir', to: () => [[gx - inW / 2 - wt, ye], wR]}, done: c => c.th < -Math.PI / 2 + T.b + 0.1},
       {t: 'Մեքենան ուղիղ է դռանը․ ղեկն ուղիղ։', done: c => Math.abs(c.d) < 0.05},
       {align: {part: 'rb', pn: 'հետևի բամպեր', tn: 'պատից 30 սմ', gate: [[gx - inW / 2, ye + dep - 0.3], [gx + inW / 2, ye + dep - 0.3]]}, t: 'Ուղիղ հետ, ղեկը փոքր շարժումներով ուղղելով։ Պատից ~30 սմ՝ կանգնիր և P։', done: () => false},
@@ -633,9 +633,9 @@ function extraScen(key, S) {
       const gap = curb - Math.max(...cs.map(p => p[1]));
       return [gap > 0.4 ? 1 : 0, `մայթեզրից ${Math.round(gap * 100)} սմ`];
     });
-    const TX = ['Միակողմանի փողոց․ կայանում ՁԱԽ կողմում։ Արգելակը սեղմած՝ ▲ ▲ (D), դանդաղ առաջ։ Կանգնիր ձախ առջևի մեքենայի կողքին՝ մոտ 1 մ հեռու։',
+    const TX = ['Միակողմանի փողոց․ կայանում ՁԱԽ կողմում։ ▲ ▲ (D), դանդաղ առաջ։ Կանգնիր ձախ առջևի մեքենայի կողքին՝ մոտ 1 մ հեռու։',
       'Կանգնիր, երբ քո հետևի բամպերը հավասարվի ՆՐԱՆՑ հետևի բամպերին։',
-      'Արգելակը սեղմած՝ ▼ (D → R)։ Ցուցիչը՝ ձախ, նայիր ՁԱԽ ուսի վրայով։',
+      '▼ (D → R)։ Ցուցիչը՝ ձախ, նայիր ՁԱԽ ուսի վրայով։',
       'Ղեկը մինչև վերջ ՁԱԽ և պահիր, դանդաղ հետ։ Հետևը մտնում է ներս։',
       'Կանգնիր (~35–45°) և ուղղիր ղեկը։',
       'Ուղիղ հետ, մինչև քո առջևի ՁԱԽ անկյունն անցնի ՆՐԱՆՑ հետևի բամպերը։',
@@ -682,11 +682,11 @@ function extraScen(key, S) {
       return {stars: moves <= 2 ? 3 : moves <= 4 ? 2 : 1, txt: `${moves + 1} շարժում`};
     };
     S.steps = [
-      {t: 'Շրջադարձ 3 քայլով։ Արգելակը սեղմած՝ ▲ ▲ (D)։ Ցուցիչը՝ ձախ, ստուգիր հայելիները։ Ղեկը մինչև վերջ ՁԱԽ և դանդաղ առաջ։', done: c => c.gear === 'D' && c.d > 0.35},
+      {t: 'Շրջադարձ 3 քայլով։ ▲ ▲ (D)։ Ցուցիչը՝ ձախ, ստուգիր հայելիները։ Ղեկը մինչև վերջ ՁԱԽ և դանդաղ առաջ։', done: c => c.gear === 'D' && c.d > 0.35},
       {stop: true, align: {part: p1, pn: NM[p1], tn: 'մայթեզրից ~60 սմ', gate: [[-6, W - T.a], [8, W - T.a]]}, t: 'Կանգնիր, երբ առջևը մայթեզրից մոտ 60 սմ մնա։ Վերջին սանտիմետրերին ղեկը սկսիր պտտել ԱՋ։', done: c => c.gear === 'D' && Math.max(...cs_(c).map(p => p[1])) >= W - T.a - 0.3},
-      {t: 'Արգելակը սեղմած՝ ▼ (D → R)։ Ղեկը մինչև վերջ ԱՋ։ Նայիր հետ՝ ուսերի վրայով։', done: c => c.gear === 'R' && c.d < -0.35},
+      {t: '▼ (D → R)։ Ղեկը մինչև վերջ ԱՋ։ Նայիր հետ՝ ուսերի վրայով։', done: c => c.gear === 'R' && c.d < -0.35},
       {stop: true, align: {part: p2, pn: NM[p2], tn: 'մայթեզրից ~60 սմ', gate: [[-6, -W + T.a2], [8, -W + T.a2]]}, t: 'Դանդաղ հետ։ Կանգնիր, երբ հետևը մայթեզրից մոտ 60 սմ մնա։', done: c => c.gear === 'R' && Math.min(...cs_(c).map(p => p[1])) <= -W + T.a2 + 0.3},
-      {t: 'Արգելակը սեղմած՝ ▲ (R → D)։ Ղեկը մինչև վերջ ՁԱԽ, դանդաղ առաջ։', done: c => c.gear === 'D' && c.th > Math.PI - 0.6},
+      {t: '▲ (R → D)։ Ղեկը մինչև վերջ ՁԱԽ, դանդաղ առաջ։', done: c => c.gear === 'D' && c.th > Math.PI - 0.6},
       {t: 'Երբ մեքենան ուղղվի փողոցին, ղեկն ուղիղ և շարունակիր քո (աջ) գոտով։', done: () => false},
     ];
     return true;
@@ -724,7 +724,7 @@ function extraScen(key, S) {
     };
     const kerbMid = arc(xb + Rk, -Rk, Rk, Math.PI * 0.75, Math.PI * 0.75, 1)[0];
     S.steps = [
-      {t: 'Հետընթաց անկյան շուրջ՝ աջ կողմի փողոցը։ Արգելակը սեղմած՝ ▼ ▲ (P → R)։ Նայիր հետ՝ ուսերի վրայով։', done: c => c.gear === 'R'},
+      {t: 'Հետընթաց անկյան շուրջ՝ աջ կողմի փողոցը։ ▲ (P → R)։ Նայիր հետ՝ ուսերի վրայով։', done: c => c.gear === 'R'},
       {align: {part: 'rrw', pn: 'հետևի աջ անիվ', tn: 'անկյան սկիզբ', gate: [[AX, 0], [AX, Wm / 2]]}, t: 'Ուղիղ հետ մայթեզրի երկայնքով (~50 սմ)։ Երբ հետևի անիվները հասնեն անկյան սկզբին, ղեկը մինչև վերջ ԱՋ։', r: 'Աջ հայելի․ մայթեզրը', done: c => c.d < -0.05},
       {t: 'Դանդաղ հետ։ Աջ հայելում մայթեզրը թող մնա նույն հեռավորության վրա. մոտենում է՝ ղեկը քիչ ձախ, հեռանում է՝ քիչ աջ։', r: 'Աջ հայելի․ ~50 սմ մայթեզրից', ref: {src: 'rmir', to: () => [kerbMid]}, done: c => c.th > Math.PI / 2 - T.b - 0.05},
       {t: 'Մեքենան ուղիղ է փողոցին․ ղեկն ուղիղ։', done: c => Math.abs(c.d) < 0.05},
@@ -753,10 +753,10 @@ function makeScen(key) {
     const lft = S.cars.find(c => Math.abs(c[0] - (fp[0] - 2.7)) < 0.2 && Math.abs(c[1] - fp[1]) < 4);
     const lc = lft ? [lft[0] + 0.9, ye + 0.3] : [fp[0] - 1.35, ye];
     S.steps = [
-      {t: 'Արգելակը սեղմած՝ ▲ ▲ (P → R → D)։ Հետո բաց թող արգելակը՝ մեքենան ինքը դանդաղ կգնա (Գազը պետք չէ)։ Արագությունը կառավարիր արգելակով։', done: c => c.x > X - 2.5},
+      {t: '▲ ▲ (P → R → D)։ Սեղմիր Գազը՝ մեքենան կգնա, բաց թողնես՝ կդանդաղի և կկանգնի։ Ճշգրիտ կանգնելու համար՝ Արգելակ։', done: c => c.x > X - 2.5},
       {stop: true, align: {part: 'rlw', pn: 'հետևի անիվ', tn: 'հաջորդ տեղի գիծ', gate: [[L2[0], ye], [L2[0], yb]]}, t: 'Կանգնիր (Արգելակ), երբ ՀԱՋՈՐԴ տեղի գիծը հավասարվի քո ՀԵՏԵՎԻ անվին։', r: 'Կողմնորոշիչ․ նայիր ձախ ուսի վրայով', ref: {src: 'eye', to: () => [L2]}, done: c => c.v < 0.02 && Math.abs(c.x - X) < 0.5,
-       warn: c => c.x > X + 0.6 ? 'Անցար կողմնորոշիչը։ Կանգնիր, արգելակը սեղմած ▼ (R) և մի քիչ ուղիղ հետ գնա։' : null},
-      {t: 'Արգելակը սեղմած՝ ▼ (D → R)։ Նայիր հայելիներին և երկու ուսի վրայով։', done: c => c.gear === 'R'},
+       warn: c => c.x > X + 0.6 ? 'Անցար կողմնորոշիչը։ Կանգնիր, ▼ (R) և մի քիչ ուղիղ հետ գնա։' : null},
+      {t: '▼ (D → R)։ Նայիր հայելիներին և երկու ուսի վրայով։', done: c => c.gear === 'R'},
       {t: 'Ղեկը մինչև վերջ ՁԱԽ (540°) և պահիր, դանդաղ հետ։ Հետևիր ձախ մեքենայի անկյանը։', r: 'Ձախ հայելի․ ձախ մեքենայի անկյունը ≥ 50 սմ', ref: {src: 'lmir', to: () => [lc]}, done: c => c.th < -Math.PI / 2 + 0.12},
       {t: 'Մեքենան զուգահեռ է գծերին․ ուղղիր ղեկը (կոճակ «Ուղիղ»)։', r: 'Երկու հայելում գծերը զուգահեռ են', ref: {src: 'eye', to: () => [[fp[0] - 1.35, ye + 0.2], [fp[0] + 1.35, ye + 0.2]]}, done: c => Math.abs(c.d) < 0.05},
       {align: {part: 'rb', pn: 'հետևի բամպեր', tn: 'գծից 30 սմ', gate: [[fp[0] - 1.35, yb - 0.3], [fp[0] + 1.35, yb - 0.3]]}, t: 'Ուղիղ հետ, մինչև հետևի գծից ~30 սմ։ Կանգնիր և միացրու P։', done: () => false},
@@ -777,10 +777,10 @@ function makeScen(key) {
       const stopX = g.start[0] + 14;
       const rc = [[rfb, -YL + 0.9], [rfb, -YL - 0.9]];
       S.steps = [
-        {t: key === 'tight' ? 'Նեղ տեղ է։ Արգելակը սեղմած՝ ▲ ▲ (D), դանդաղ առաջ և կանգնիր առջևի մեքենայի կողքին՝ մոտ 70 սմ հեռու։' : 'Արգելակը սեղմած՝ ▲ ▲ (D), հետո դանդաղ առաջ։ Կանգնիր առջևի մեքենայի կողքին՝ մոտ 1 մ հեռու։', done: c => c.x > stopX - 2.5},
+        {t: key === 'tight' ? 'Նեղ տեղ է։ ▲ ▲ (D), դանդաղ առաջ և կանգնիր առջևի մեքենայի կողքին՝ մոտ 70 սմ հեռու։' : '▲ ▲ (D), հետո դանդաղ առաջ։ Կանգնիր առջևի մեքենայի կողքին՝ մոտ 1 մ հեռու։', done: c => c.x > stopX - 2.5},
         {stop: true, align: {part: 'rb', pn: 'քո հետևի բամպեր', tn: 'նրանց հետևի բամպեր', gate: [[frb, -YL - 0.9], [frb, -YL + 0.9]]}, t: 'Կանգնիր, երբ քո հետևի բամպերը հավասարվի ՆՐԱՆՑ հետևի բամպերին։', r: 'Կողմնորոշիչ․ աջ պատուհանից', ref: {src: 'eye', to: () => [[frb, -YL + 0.9]]}, done: c => c.v < 0.02 && Math.abs(c.x - stopX) < 0.5,
-         warn: c => c.x > stopX + 0.6 ? 'Անցար։ Կանգնիր, արգելակը սեղմած ▼ (R) և մի քիչ ուղիղ հետ գնա։' : null},
-        {t: 'Արգելակը սեղմած՝ ▼ (D → R)։ Ցուցիչը՝ աջ, նայիր ԱՋ ուսի վրայով։', done: c => c.gear === 'R'},
+         warn: c => c.x > stopX + 0.6 ? 'Անցար։ Կանգնիր, ▼ (R) և մի քիչ ուղիղ հետ գնա։' : null},
+        {t: '▼ (D → R)։ Ցուցիչը՝ աջ, նայիր ԱՋ ուսի վրայով։', done: c => c.gear === 'R'},
         {t: 'Ղեկը մինչև վերջ ԱՋ և պահիր, դանդաղ հետ։ Հետևը մտնում է ներս։', done: c => c.th > 0.55},
         {t: 'Կանգնիր (~35–45°) և ուղղիր ղեկը։', r: 'Ձախ հայելում երևում է հետևի մեքենայի ամբողջ առջևը', ref: {src: 'lmir', to: () => rc}, done: c => Math.abs(c.d) < 0.05},
         {align: {part: 'frc', pn: 'քո առջևի անկյուն', tn: 'նրանց հետևի բամպեր', gate: [[frb, -YL - 0.9], [frb, -YL + 0.9]]}, t: 'Ուղիղ հետ, մինչև քո առջևի բամպերն անցնի ՆՐԱՆՑ հետևի բամպերը։', r: 'Նայիր աջ-առաջ', ref: {src: 'eye', to: () => [[frb, -YL + 0.9]]}, done: c => P(c, 'frc')[0] < frb},
@@ -790,8 +790,8 @@ function makeScen(key) {
     } else {
       S.target = null; S.leave = {fy: -YL + 0.9 + 0.35, fx: front[0]};
       S.steps = [
-        {t: 'Դուրս գալ նեղ տեղից։ Արգելակը սեղմած՝ ▲ (P → R), ուղիղ հետ՝ մինչև հետևի մեքենայից ~30 սմ։', done: c => c.gear === 'R' && c.x < -0.2},
-        {t: 'Կանգնիր։ Արգելակը սեղմած՝ ▲ (R → D)։ Ցուցիչը՝ ձախ, նայիր ձախ ուսի վրայով։', done: c => c.gear === 'D'},
+        {t: 'Դուրս գալ նեղ տեղից։ ▲ (P → R), ուղիղ հետ՝ մինչև հետևի մեքենայից ~30 սմ։', done: c => c.gear === 'R' && c.x < -0.2},
+        {t: 'Կանգնիր։ ▲ (R → D)։ Ցուցիչը՝ ձախ, նայիր ձախ ուսի վրայով։', done: c => c.gear === 'D'},
         {t: 'Ղեկը մինչև վերջ ՁԱԽ և պահիր, շատ դանդաղ առաջ։ Հետևիր ԱՋ առջևի անկյանը։', r: 'Աջ առջևի անկյունը և նրանց հետևի անկյունը', ref: {src: 'frc', to: () => [[frb, -YL + 0.9]]}, done: c => P(c, 'frc')[1] > -YL + 0.9 + 0.5},
         {t: 'Եթե շատ մոտ է՝ կանգնիր, ▼ (R), ղեկը ԱՋ, մի քիչ հետ, հետո ▲ (D) և նորից առաջ։', done: () => false},
       ];
@@ -810,7 +810,7 @@ function makeScen(key) {
     S.anchor = [fp[0], (ye + yb) / 2 - 2];
     const X = g.start[0] + 8, first = endx(-0.5, ye);
     S.steps = [
-      {t: 'Արգելակը սեղմած՝ ▲ ▲ (D), հետո առաջ սլաքների ուղղությամբ՝ գծերի ծայրերից մոտ 3 մ հեռու։', done: c => c.x > X - 3},
+      {t: '▲ ▲ (D), հետո առաջ սլաքների ուղղությամբ՝ գծերի ծայրերից մոտ 3 մ հեռու։', done: c => c.x > X - 3},
       {align: {part: 'lmir', pn: 'ձախ հայելի', tn: 'առաջին գծից ~0.5 մ առաջ', gate: [[first[0] - 0.55, first[1]], [first[0] - 0.55, first[1] - 2.2]], mark: first}, t: 'Թեքիր, երբ քո տեղի ԱՌԱՋԻՆ գիծը ձախ հայելուց մոտ կես մետր առաջ լինի։', r: 'Կողմնորոշիչ․ ձախ հայելի', ref: {src: 'lmir', to: () => [first]}, done: c => c.d > 0.35,
        warn: c => c.x > X + 0.8 && c.d < 0.2 ? 'Անցար կողմնորոշիչը։ Կանգնիր, R, մի քիչ հետ։' : null},
       {t: 'Ղեկը մինչև վերջ ՁԱԽ և պահիր (բաց թողնելիս ղեկը վերադառնում է), շատ դանդաղ ներս։', done: c => c.th > S60 - 0.1},
@@ -1125,8 +1125,8 @@ function load(k) {
 // ---------------------------------------------------------------- UI: chips, toggles
 const TOG = [['dist', 'Սենսորներ', 'Հեռավորությունները մեքենաներից'], ['selfc', 'Ղեկի վերադարձ', 'Ղեկը բաց թողնելիս վերադառնում է կենտրոն'], ['tracks', 'Հետքեր', 'Անիվների հետքեր'], ['hints', 'Հուշումներ', 'Քայլ առ քայլ հուշումներ'], ['mirrors', 'Հայելիներ', 'Հայելիների տեսքը'], ['ideal', 'Ուղի', 'Իդեալական ուղին քարտեզի վրա']];
 const ICO = {"dist": "<path d=\"M4 18a10 10 0 0 1 0-12M8 15a5 5 0 0 1 0-6\"/><path d=\"M20 18a10 10 0 0 0 0-12M16 15a5 5 0 0 0 0-6\"/><circle cx=\"12\" cy=\"12\" r=\"1.6\" fill=\"currentColor\"/>", "selfc": "<circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"2.2\"/><path d=\"M4 12h5.8M14.2 12H20M12 14.2V20\"/><path d=\"M18.5 3.5l1.8 2.6-3 .6\"/>", "tracks": "<path d=\"M7 21c0-6 1-12 3-18M14 21c0-6 1-12 3-18\" stroke-dasharray=\"2.6 2.2\"/>", "hints": "<path d=\"M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z\"/>", "mirrors": "<rect x=\"3\" y=\"7\" width=\"18\" height=\"10\" rx=\"4\"/><path d=\"M7 14l4-4\"/>", "ideal": "<path d=\"M4 20c4 0 4-6 8-8s4-8 8-8\" stroke-dasharray=\"3 2.4\"/><circle cx=\"4\" cy=\"20\" r=\"1.6\" fill=\"currentColor\"/>"};
-function renderTog() { $('tog').innerHTML = TOG.map(([k, n, tip]) => `<button class="ib" data-o="${k}" aria-pressed="${opt[k]}" title="${tip}" aria-label="${tip}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg></button>`).join(''); ['fl', 'fr'].forEach(i => $(i).style.display = opt.mirrors ? '' : 'none'); $('dist').style.display = opt.dist ? '' : 'none'; $('hint').style.display = opt.hints || demo ? 'flex' : 'none'; }
-$('tog').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (!b) return; opt[b.dataset.o] = !opt[b.dataset.o]; renderTog(); });
+function renderTog() { $('tog').innerHTML = TOG.map(([k, n, tip]) => `<button class="ib" data-o="${k}" aria-pressed="${opt[k]}" title="${tip}" aria-label="${tip}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg></button>`)+ `<button class="ib" id="cfgb" title="Սենսորների կարգավորումներ" aria-label="Սենսորների կարգավորումներ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></button>`; ['fl', 'fr'].forEach(i => $(i).style.display = opt.mirrors ? '' : 'none'); $('hint').style.display = opt.hints || demo ? 'flex' : 'none'; }
+$('tog').addEventListener('click', e => { if (e.target.closest('#cfgb')) { fillCfg(); $('cfg').classList.add('on'); return; } const b = e.target.closest('[data-o]'); if (!b) return; opt[b.dataset.o] = !opt[b.dataset.o]; renderTog(); });
 $('reset').onclick = () => load(scenKey);
 $('demo').onclick = () => {
   load(scenKey);
@@ -1156,7 +1156,7 @@ $('zout').onclick = () => zoom = Math.max(14, zoom / 1.2);
 
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 2200); }
 
-// gears: a real automatic lever, P → R → D going down, only with the brake held and the car stopped
+// gears like a Tesla: ▲ toward D, ▼ toward P, no brake needed, only when the car (almost) stands
 const ORDER = ['P', 'R', 'D'];
 // brake pressure 0..1: pedal = where you press it (top light, bottom hard); Space = grows the longer you hold it
 let padBP = 0, keyBP = 0;
@@ -1164,8 +1164,7 @@ function brakeP() { return Math.max(padBP, keyBP); }
 function braking() { return brakeP() > 0.12; }
 function shift(dir) {
   if (demo || crashed || finished) return;
-  if (!braking()) { toast('⚠ Նախ սեղմիր արգելակը, հետո փոխիր փոխանցումը (Space)'); return; }
-  if (car.v > 0.05) { toast('Նախ ամբողջովին կանգնիր'); return; }
+  if (car.v > 0.15) { toast('⚠ Նախ կանգնիր, հետո փոխիր փոխանցումը'); return; }
   const i = ORDER.indexOf(car.gear) + dir;
   if (i < 0 || i >= ORDER.length) return;
   setGear(ORDER[i]);
@@ -1236,8 +1235,8 @@ function drawWheel(turns) {
 addEventListener('keydown', e => {
   const k = e.key;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(k)) e.preventDefault();
-  if (keys[' '] && (k === 'ArrowUp' || k === 'ArrowDown')) { if (!e.repeat) shift(k === 'ArrowUp' ? 1 : -1); return; }
-  if (k === 'ArrowDown' && !e.repeat) toast('Փոխանցում՝ Space սեղմած + ↑/↓ · Արգելակ՝ Space');
+  if ((e.shiftKey || keys[' ']) && (k === 'ArrowUp' || k === 'ArrowDown')) { if (!e.repeat) shift(k === 'ArrowUp' ? 1 : -1); return; }
+  if (!e.repeat && 'PRD'.includes(k.toUpperCase()) && k.length === 1) { const i = ORDER.indexOf(k.toUpperCase()), j = ORDER.indexOf(car.gear); if (i !== j) shift(i - j); return; }
   keys[k] = true;
   if (k.toUpperCase() === 'C') centring = true;
 });
@@ -1345,17 +1344,18 @@ function step(dt) {
   car.d = wheelTurns / 1.5 * DMAX;
   // speed
   // Space: a short press brakes lightly, holding it presses harder and harder
-  keyBP = keys[' '] ? (keyBP ? Math.min(1, keyBP + 1.6 * dt) : 0.3) : 0;
-  keyGP = keys.ArrowUp && !keys[' '] ? (keyGP ? Math.min(1, keyGP + 1.2 * dt) : 0.3) : 0;
+  const kB = keys[' '] || keys.ArrowDown;
+  keyBP = kB ? (keyBP ? Math.min(1, keyBP + 1.6 * dt) : 0.3) : 0;
+  keyGP = keys.ArrowUp && !kB && !keys.Shift ? (keyGP ? Math.min(1, keyGP + 1.2 * dt) : 0.3) : 0;
   const bp = brakeP(), gp = gasP();
-  const vmax = 2.2, CREEP = 1.0;           // automatic gearbox creep ≈ 3.6 km/h
+  const vmax = 2.2;
   if (car.gear === 'P') car.v = 0;
   else {
-    // forces: creep (fades as speed reaches CREEP) + gas − brake (∝ pedal pressure, up to ~3.8 m/s²)
-    let a = car.v < CREEP ? 0.9 * (1 - car.v / CREEP) : -0.4;
-    if (gp > 0) a = Math.max(a, 0) + 1.6 * gp * (1 - car.v / vmax);
+    // like a Tesla: no creep. Gas pushes (∝ pedal), without gas the car rolls on and slows down by itself
+    let a = -0.8;
+    if (gp > 0) a = 1.8 * gp * (1 - car.v / vmax) - 0.15;
     const br = 6.8 * Math.pow(bp, 1.15);           // gentle top of the pedal, strong bottom
-    if (car.v <= 0.001 && br >= a) car.v = 0;          // brake holds the car still
+    if (car.v <= 0.001 && a <= br) car.v = 0;          // standing still
     else car.v = Math.max(0, Math.min(vmax, car.v + (a - br) * dt));
   }
   const dir = car.gear === 'R' ? -1 : 1, ds = car.v * dt;
@@ -1479,7 +1479,6 @@ function fillCfg() {
   $('o-warn').textContent = cfg.warn.toFixed(1) + ' մ'; $('o-danger').textContent = cfg.danger.toFixed(2) + ' մ';
 }
 function saveCfg() { try { localStorage.setItem('park-cfg', JSON.stringify(cfg)); } catch (e) {} renderDist(); }
-$('cfgb').onclick = () => { fillCfg(); $('cfg').classList.add('on'); };
 $('c-ok').onclick = () => $('cfg').classList.remove('on');
 $('c-reset').onclick = () => { cfg = {...CFG0}; fillCfg(); saveCfg(); };
 $('cfg').addEventListener('input', e => {
